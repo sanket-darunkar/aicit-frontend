@@ -11,39 +11,39 @@ import Footer  from './components/layout/Footer.jsx';
 import AdminLayout     from './components/admin/AdminLayout.jsx';
 import InstituteLayout from './components/institute/InstituteLayout.jsx';
 
-// Public pages
-import HomePage                    from './pages/HomePage.jsx';
-import AboutPage                   from './pages/AboutPage.jsx';
-import CoursesPage                 from './pages/CoursesPage.jsx';
-import ContactPage                 from './pages/ContactPage.jsx';
-import CertificateVerificationPage from './pages/CertificateVerificationPage.jsx';
-import RegisterInstitutePage       from './pages/RegisterInstitutePage.jsx';
-import PlaceholderPage             from './pages/PlaceholderPage.jsx';
+// All page components are lazy-loaded so each route's code is fetched only
+// when visited. This keeps the initial bundle tiny (public landing loads in
+// one small chunk) and makes navigating between portals cheap.
+const HomePage                    = React.lazy(() => import('./pages/HomePage.jsx'));
+const AboutPage                   = React.lazy(() => import('./pages/AboutPage.jsx'));
+const CoursesPage                 = React.lazy(() => import('./pages/CoursesPage.jsx'));
+const ContactPage                 = React.lazy(() => import('./pages/ContactPage.jsx'));
+const CertificateVerificationPage = React.lazy(() => import('./pages/CertificateVerificationPage.jsx'));
+const RegisterInstitutePage       = React.lazy(() => import('./pages/RegisterInstitutePage.jsx'));
+const PlaceholderPage             = React.lazy(() => import('./pages/PlaceholderPage.jsx'));
 
 // Admin pages
-import AdminLoginPage           from './pages/admin/AdminLoginPage.jsx';
-// Dashboards are lazy-loaded so the charting library (recharts) is only
-// fetched when a dashboard is actually opened — keeps the public site & login fast.
-const AdminDashboardPage       = React.lazy(() => import('./pages/admin/AdminDashboardPage.jsx'));
-import AdminInstitutesPage      from './pages/admin/AdminInstitutesPage.jsx';
-import AdminInstituteDetailPage from './pages/admin/AdminInstituteDetailPage.jsx';
-import AdminCertificatesPage    from './pages/admin/AdminCertificatesPage.jsx';
-import AdminBatchesPage         from './pages/admin/AdminBatchesPage.jsx';
-import AdminCertificateDetailPage from './pages/admin/AdminCertificateDetailPage.jsx';
-import AdminCoursesPage         from './pages/admin/AdminCoursesPage.jsx';
-import AdminStudentsPage        from './pages/admin/AdminStudentsPage.jsx';
-import AdminAuditLogsPage       from './pages/admin/AdminAuditLogsPage.jsx';
+const AdminLoginPage              = React.lazy(() => import('./pages/admin/AdminLoginPage.jsx'));
+const AdminDashboardPage          = React.lazy(() => import('./pages/admin/AdminDashboardPage.jsx'));
+const AdminInstitutesPage         = React.lazy(() => import('./pages/admin/AdminInstitutesPage.jsx'));
+const AdminInstituteDetailPage    = React.lazy(() => import('./pages/admin/AdminInstituteDetailPage.jsx'));
+const AdminCertificatesPage       = React.lazy(() => import('./pages/admin/AdminCertificatesPage.jsx'));
+const AdminBatchesPage            = React.lazy(() => import('./pages/admin/AdminBatchesPage.jsx'));
+const AdminCertificateDetailPage  = React.lazy(() => import('./pages/admin/AdminCertificateDetailPage.jsx'));
+const AdminCoursesPage            = React.lazy(() => import('./pages/admin/AdminCoursesPage.jsx'));
+const AdminStudentsPage           = React.lazy(() => import('./pages/admin/AdminStudentsPage.jsx'));
+const AdminAuditLogsPage          = React.lazy(() => import('./pages/admin/AdminAuditLogsPage.jsx'));
 
 // Institute pages
-import InstituteLoginPage           from './pages/institute/InstituteLoginPage.jsx';
-const InstituteDashboardPage       = React.lazy(() => import('./pages/institute/InstituteDashboardPage.jsx'));
-import InstituteStudentsPage        from './pages/institute/InstituteStudentsPage.jsx';
-import InstituteAddStudentPage      from './pages/institute/InstituteAddStudentPage.jsx';
-import InstituteStudentDetailPage   from './pages/institute/InstituteStudentDetailPage.jsx';
-import InstituteStudentEditPage     from './pages/institute/InstituteStudentEditPage.jsx';
-import InstituteCertificatesPage    from './pages/institute/InstituteCertificatesPage.jsx';
-import InstituteBatchesPage         from './pages/institute/InstituteBatchesPage.jsx';
-import InstituteProfilePage         from './pages/institute/InstituteProfilePage.jsx';
+const InstituteLoginPage          = React.lazy(() => import('./pages/institute/InstituteLoginPage.jsx'));
+const InstituteDashboardPage      = React.lazy(() => import('./pages/institute/InstituteDashboardPage.jsx'));
+const InstituteStudentsPage       = React.lazy(() => import('./pages/institute/InstituteStudentsPage.jsx'));
+const InstituteAddStudentPage     = React.lazy(() => import('./pages/institute/InstituteAddStudentPage.jsx'));
+const InstituteStudentDetailPage  = React.lazy(() => import('./pages/institute/InstituteStudentDetailPage.jsx'));
+const InstituteStudentEditPage   = React.lazy(() => import('./pages/institute/InstituteStudentEditPage.jsx'));
+const InstituteCertificatesPage   = React.lazy(() => import('./pages/institute/InstituteCertificatesPage.jsx'));
+const InstituteBatchesPage        = React.lazy(() => import('./pages/institute/InstituteBatchesPage.jsx'));
+const InstituteProfilePage        = React.lazy(() => import('./pages/institute/InstituteProfilePage.jsx'));
 
 // ── Loading fallback ──────────────────────────────────────────
 function PageLoader() {

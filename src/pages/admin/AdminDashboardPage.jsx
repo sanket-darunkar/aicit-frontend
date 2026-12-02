@@ -33,7 +33,7 @@ const QUICK_ACTIONS = [
 
 export default function AdminDashboardPage() {
   const { user } = useAdminAuth();
-  const [stats,   setStats]   = useState({});
+  const [stats,   setStats]   = useState(null);
   const [loading, setLoading] = useState(true);
 
   const [certByStatus, setCertByStatus] = useState(null);
@@ -42,58 +42,44 @@ export default function AdminDashboardPage() {
   const [activity,     setActivity]     = useState(null);
   const [auxLoading,   setAuxLoading]   = useState(true);
 
-  // Primary KPI stats (existing endpoint, unchanged)
-  useEffect(() => {
-    adminApi.get('/api/admin/dashboard/stats')
-      .then(r => setStats(r.data || {}))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  // Secondary analytics — all existing endpoints, each failure-tolerant.
+  // Single stats call — the backend returns the KPI counts AND the per-status
+  // breakdowns (cert / institute / batch-payment) in one response, replacing
+  // the 16 fan-out list requests this page used to make.
   useEffect(() => {
     let alive = true;
+    adminApi.get('/api/admin/dashboard/stats')
+      .then(r => {
+        if (!alive) return;
+        const s = r.data || {};
+        setStats(s);
 
-    // Count certificates per status by querying each status's total (cheap: size=1 → totalElements)
-    const certStatuses = Object.keys(CERT_STATUS_META);
-    Promise.all(certStatuses.map(s =>
-      adminApi.get(`/api/admin/certificates?status=${s}&page=0&size=1`)
-        .then(r => ({ s, total: r.data?.totalElements ?? 0 }))
-        .catch(() => ({ s, total: 0 }))
-    )).then(rows => {
-      if (!alive) return;
-      setCertByStatus(rows.map(({ s, total }) => ({
-        name: CERT_STATUS_META[s].label, value: total, color: CERT_STATUS_META[s].color, key: s,
-      })));
-    });
+        const certCounts = s.certStatusCounts || {};
+        setCertByStatus(Object.keys(CERT_STATUS_META).map(k => ({
+          name: CERT_STATUS_META[k].label,
+          value: certCounts[k] ?? 0,
+          color: CERT_STATUS_META[k].color,
+          key: k,
+        })));
 
-    // Institutes per status
-    const instStatuses = Object.keys(INSTITUTE_STATUS_META);
-    Promise.all(instStatuses.map(s =>
-      adminApi.get(`/api/admin/institutes?status=${s}&page=0&size=1`)
-        .then(r => ({ s, total: r.data?.totalElements ?? 0 }))
-        .catch(() => ({ s, total: 0 }))
-    )).then(rows => {
-      if (!alive) return;
-      setInstByStatus(rows.map(({ s, total }) => ({
-        name: INSTITUTE_STATUS_META[s].label, value: total, color: INSTITUTE_STATUS_META[s].color,
-      })));
-    });
+        const instCounts = s.instituteStatusCounts || {};
+        setInstByStatus(Object.keys(INSTITUTE_STATUS_META).map(k => ({
+          name: INSTITUTE_STATUS_META[k].label,
+          value: instCounts[k] ?? 0,
+          color: INSTITUTE_STATUS_META[k].color,
+        })));
 
-    // Batches per payment status
-    const payStatuses = Object.keys(PAYMENT_STATUS_META);
-    Promise.all(payStatuses.map(s =>
-      adminApi.get(`/api/admin/batches?paymentStatus=${s}&page=0&size=1`)
-        .then(r => ({ s, total: r.data?.totalElements ?? 0 }))
-        .catch(() => ({ s, total: 0 }))
-    )).then(rows => {
-      if (!alive) return;
-      setPayByStatus(rows.map(({ s, total }) => ({
-        name: PAYMENT_STATUS_META[s].label, value: total, color: PAYMENT_STATUS_META[s].color, key: s,
-      })));
-    });
+        const payCounts = s.batchPaymentStatusCounts || {};
+        setPayByStatus(Object.keys(PAYMENT_STATUS_META).map(k => ({
+          name: PAYMENT_STATUS_META[k].label,
+          value: payCounts[k] ?? 0,
+          color: PAYMENT_STATUS_META[k].color,
+          key: k,
+        })));
+      })
+      .catch(() => {})
+      .finally(() => { if (alive) setLoading(false); });
 
-    // Recent audit-log activity
+    // Recent audit-log activity (not part of the stats payload)
     adminApi.get('/api/admin/audit-logs?page=0&size=8')
       .then(r => { if (alive) setActivity(r.data?.content ?? []); })
       .catch(() => { if (alive) setActivity([]); })
@@ -143,22 +129,22 @@ export default function AdminDashboardPage() {
 
       {/* ── KPI row ── */}
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <StatCard label="Pending Applications" value={stats.pendingApplications} loading={loading}
+        <StatCard label="Pending Applications" value={stats?.pendingApplications} loading={loading}
           icon={I.clock} accent="from-amber-400 to-amber-600"
           to="/admin/institutes?status=PENDING_REVIEW" />
-        <StatCard label="Active Institutes" value={stats.approvedInstitutes} loading={loading}
+        <StatCard label="Active Institutes" value={stats?.approvedInstitutes} loading={loading}
           icon={I.school} accent="from-trust-500 to-trust-700"
           to="/admin/institutes?status=APPROVED" />
-        <StatCard label="Total Students" value={stats.totalStudents} loading={loading}
+        <StatCard label="Total Students" value={stats?.totalStudents} loading={loading}
           icon={I.cap} accent="from-primary-600 to-primary-800"
           to="/admin/students" />
-        <StatCard label="Certs Pending" value={stats.pendingCertificates} loading={loading}
+        <StatCard label="Certs Pending" value={stats?.pendingCertificates} loading={loading}
           icon={I.doc} accent="from-amber-500 to-orange-500"
           to="/admin/certificates?status=REQUESTED" />
-        <StatCard label="Certificates Issued" value={stats.issuedCertificates} loading={loading}
+        <StatCard label="Certificates Issued" value={stats?.issuedCertificates} loading={loading}
           icon={I.seal} accent="from-purple-500 to-purple-700"
           to="/admin/certificates?status=ISSUED" />
-        <StatCard label="Suspended" value={stats.suspendedInstitutes} loading={loading}
+        <StatCard label="Suspended" value={stats?.suspendedInstitutes} loading={loading}
           icon={I.pause} accent="from-red-400 to-red-600"
           to="/admin/institutes?status=SUSPENDED" />
       </div>

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   server: {
     port: 5174, // Use 5174 to avoid conflict with MCA frontend on 5173
@@ -13,4 +13,18 @@ export default defineConfig({
       },
     },
   },
-});
+  build: {
+    target: 'es2020',
+    // Split large vendor libs into their own cacheable chunks — a recharts
+    // update no longer invalidates the axios/react-router chunks and vice-versa.
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react':    ['react', 'react-dom', 'react-router-dom'],
+          'vendor-charts':   ['recharts'],
+          'vendor-utils':    ['axios', 'qrcode'],
+        },
+      },
+    },
+  },
+}));

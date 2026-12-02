@@ -16,11 +16,19 @@ export default function InstituteStudentsPage() {
   const [confirmDel, setConfirmDel] = useState(null);  // { id, name }
   const [deleting,   setDeleting]   = useState(false);
 
+  // Debounce the search term — the API only sees the final value after the
+  // user stops typing (350ms), instead of one request per keystroke.
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await listStudents({ page, size: 20, search });
+      const res = await listStudents({ page, size: 20, search: debouncedSearch });
       setStudents(res.data?.content ?? []);
       setPagination({ totalElements: res.data?.totalElements ?? 0, totalPages: res.data?.totalPages ?? 0 });
     } catch (err) {
@@ -28,7 +36,7 @@ export default function InstituteStudentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, debouncedSearch]);
 
   useEffect(() => { load(); }, [load]);
 
