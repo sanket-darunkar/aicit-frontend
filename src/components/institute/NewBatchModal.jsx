@@ -7,11 +7,8 @@ import {
   downloadBatchTemplate,
 } from '../../services/instituteService.js';
 import { searchPublicCourses } from '../../services/publicService.js';
-import { PAYMENT } from '../../config/siteConfig.js';
 import BatchPaymentPanel from './BatchPaymentPanel.jsx';
 import CourseFinder from '../common/CourseFinder.jsx';
-
-const money = (n) => `${PAYMENT.currencySymbol}${Number(n ?? 0).toLocaleString('en-IN')}`;
 
 /**
  * NewBatchModal — drives both the SINGLE and BULK certificate flows.
@@ -67,7 +64,7 @@ function ModeChooser({ onPick }) {
         className="card-flat text-left p-5 hover:shadow-card-hover transition-shadow border border-gray-100 rounded-2xl">
         <div className="text-2xl mb-2">🎓</div>
         <div className="font-heading font-bold text-primary-900">Single certificate</div>
-        <p className="text-sm text-gray-500 mt-1">Apply for one student at {money(PAYMENT.unitAmount)}.</p>
+        <p className="text-sm text-gray-500 mt-1">Apply for one student. The payable amount is communicated by our team.</p>
       </button>
       <button onClick={() => onPick('bulk')}
         className="card-flat text-left p-5 hover:shadow-card-hover transition-shadow border border-gray-100 rounded-2xl">
@@ -124,14 +121,14 @@ function SingleFlow({ onBack, onCreated }) {
           {form.grade && <Row label="Grade" value={form.grade} />}
           <div className="border-t border-gray-200 pt-2 flex items-center justify-between">
             <span className="font-semibold text-gray-700">Total</span>
-            <span className="text-xl font-bold text-primary-900">{money(PAYMENT.unitAmount)}</span>
+            <span className="text-sm font-semibold text-primary-900">As communicated by our team</span>
           </div>
         </div>
         {error && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>}
         <div className="flex gap-3 justify-between">
           <button onClick={() => setStep('form')} className="btn-ghost text-sm">← Edit</button>
           <button onClick={create} disabled={loading} className="btn-primary text-sm disabled:opacity-50">
-            {loading ? 'Creating…' : `Create & pay ${money(PAYMENT.unitAmount)}`}
+            {loading ? 'Creating…' : 'Create & proceed to payment'}
           </button>
         </div>
       </div>
@@ -293,16 +290,16 @@ function BulkFlow({ onBack, onCreated }) {
           {/* Total */}
           <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 flex items-center justify-between">
             <span className="text-sm text-gray-600">
-              {validation.validCount} × {money(validation.unitAmount ?? PAYMENT.unitAmount)}
+              {validation.validCount} certificate{validation.validCount === 1 ? '' : 's'}
             </span>
-            <span className="text-xl font-bold text-primary-900">{money(validation.totalAmount)}</span>
+            <span className="text-sm font-semibold text-primary-900">As communicated by our team</span>
           </div>
 
           <div className="flex gap-3 justify-between">
             <button onClick={() => setValid(null)} className="btn-ghost text-sm">← Re-upload</button>
             <button onClick={handleCreate} disabled={creating || validation.validCount === 0}
               className="btn-primary text-sm disabled:opacity-50">
-              {creating ? 'Creating…' : `Create batch & pay ${money(validation.totalAmount)}`}
+              {creating ? 'Creating…' : 'Create batch & proceed to payment'}
             </button>
           </div>
         </>

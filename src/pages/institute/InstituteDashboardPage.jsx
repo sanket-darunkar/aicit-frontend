@@ -8,7 +8,7 @@ import StatusDonut from '../../components/dashboard/StatusDonut.jsx';
 import MiniBarChart from '../../components/dashboard/MiniBarChart.jsx';
 import ActivityFeed from '../../components/dashboard/ActivityFeed.jsx';
 import {
-  CERT_STATUS_META, PAYMENT_STATUS_META, CHART_COLORS, inr,
+  CERT_STATUS_META, PAYMENT_STATUS_META, CHART_COLORS,
 } from '../../components/dashboard/dashboardTheme.js';
 
 const I = {
@@ -19,7 +19,7 @@ const I = {
 };
 
 const ACTIONS = [
-  { label: 'Apply for Certificate', to: '/institute/batches',      icon: '🧾', desc: 'Single or bulk — ₹250 per certificate', accent: 'hover:border-primary-300 hover:bg-primary-50' },
+  { label: 'Apply for Certificate', to: '/institute/batches',      icon: '🧾', desc: 'Single or bulk — amount as communicated', accent: 'hover:border-primary-300 hover:bg-primary-50' },
   { label: 'Add Student',           to: '/institute/students/new', icon: '➕', desc: 'Enroll a new student', accent: 'hover:border-trust-300 hover:bg-trust-50' },
   { label: 'View Students',         to: '/institute/students',     icon: '🎓', desc: 'Browse & manage students', accent: 'hover:border-blue-300 hover:bg-blue-50' },
   { label: 'Certificates',          to: '/institute/certificates', icon: '📜', desc: 'View & download issued', accent: 'hover:border-purple-300 hover:bg-purple-50' },
@@ -35,42 +35,35 @@ export default function InstituteDashboardPage() {
   const [batches,      setBatches]      = useState(null);
   const [auxLoading,   setAuxLoading]   = useState(true);
 
-  // Primary KPI stats (existing endpoint, unchanged)
-  useEffect(() => {
-    instituteApi.get('/api/institute/dashboard/stats')
-      .then(res => setStats(res.data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  // Secondary analytics — existing endpoints, failure-tolerant.
+  // Single stats call — the backend returns the KPI counts AND the per-status
+  // breakdowns (cert / batch-payment) in one response, replacing the 11
+  // fan-out list requests this page used to make.
   useEffect(() => {
     let alive = true;
+    instituteApi.get('/api/institute/dashboard/stats')
+      .then(res => {
+        if (!alive) return;
+        const s = res.data || {};
+        setStats(s);
 
-    const certStatuses = Object.keys(CERT_STATUS_META);
-    Promise.all(certStatuses.map(s =>
-      instituteApi.get(`/api/institute/certificates?status=${s}&page=0&size=1`)
-        .then(r => ({ s, total: r.data?.totalElements ?? 0 }))
-        .catch(() => ({ s, total: 0 }))
-    )).then(rows => {
-      if (!alive) return;
-      setCertByStatus(rows.map(({ s, total }) => ({
-        name: CERT_STATUS_META[s].label, value: total, color: CERT_STATUS_META[s].color,
-      })));
-    });
+        const certCounts = s.certStatusCounts || {};
+        setCertByStatus(Object.keys(CERT_STATUS_META).map(k => ({
+          name: CERT_STATUS_META[k].label,
+          value: certCounts[k] ?? 0,
+          color: CERT_STATUS_META[k].color,
+        })));
 
-    const payStatuses = Object.keys(PAYMENT_STATUS_META);
-    Promise.all(payStatuses.map(s =>
-      instituteApi.get(`/api/institute/batches?paymentStatus=${s}&page=0&size=1`)
-        .then(r => ({ s, total: r.data?.totalElements ?? 0 }))
-        .catch(() => ({ s, total: 0 }))
-    )).then(rows => {
-      if (!alive) return;
-      setPayByStatus(rows.map(({ s, total }) => ({
-        name: PAYMENT_STATUS_META[s].label, value: total, color: PAYMENT_STATUS_META[s].color,
-      })));
-    });
+        const payCounts = s.batchPaymentStatusCounts || {};
+        setPayByStatus(Object.keys(PAYMENT_STATUS_META).map(k => ({
+          name: PAYMENT_STATUS_META[k].label,
+          value: payCounts[k] ?? 0,
+          color: PAYMENT_STATUS_META[k].color,
+        })));
+      })
+      .catch(() => {})
+      .finally(() => { if (alive) setLoading(false); });
 
+    // Recent batches feed (not part of the stats payload)
     instituteApi.get('/api/institute/batches?page=0&size=6')
       .then(r => { if (alive) setBatches(r.data?.content ?? []); })
       .catch(() => { if (alive) setBatches([]); })
@@ -81,7 +74,7 @@ export default function InstituteDashboardPage() {
 
   const batchFeed = (batches ?? []).map((b, i) => ({
     id: b.id ?? i,
-    title: `${b.type || 'Batch'} · ${b.certificateCount ?? 0} cert${(b.certificateCount ?? 0) === 1 ? '' : 's'} · ${inr(b.totalAmount)}`,
+    title: `${b.type || 'Batch'} · ${b.certificateCount ?? 0} cert${(b.certificateCount ?? 0) === 1 ? '' : 's'}`,
     meta: (b.batchCode ? b.batchCode + ' · ' : '') + (PAYMENT_STATUS_META[b.paymentStatus]?.label || b.paymentStatus || ''),
     time: b.createdAt,
     dotColor: PAYMENT_STATUS_META[b.paymentStatus]?.color || CHART_COLORS.primary,
@@ -166,7 +159,7 @@ export default function InstituteDashboardPage() {
         <span className="text-xl flex-shrink-0">💡</span>
         <p className="text-sm text-blue-800 leading-relaxed">
           <strong>Getting started:</strong> Add your students, then apply for certificates
-          (single or bulk) at ₹250 each. Pay via UPI, submit the UTR reference — AICIT verifies
+          (single or bulk). Our team will communicate the payable amount to you. Pay via UPI, submit the UTR reference — AICIT verifies
           the payment, generates the certificates, and notifies you when the batch is ready to download.
         </p>
       </div>

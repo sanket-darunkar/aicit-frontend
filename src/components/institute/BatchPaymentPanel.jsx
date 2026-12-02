@@ -4,22 +4,20 @@ import { PAYMENT } from '../../config/siteConfig.js';
 import { submitBatchUtr } from '../../services/instituteService.js';
 
 /**
- * Build a UPI deep-link / QR payload.
- * Spec: upi://pay?pa=<vpa>&pn=<name>&am=<amount>&cu=INR&tn=<note>&tr=<ref>
+ * Build a UPI deep-link / QR payload WITHOUT an amount, so the payer
+ * enters the amount communicated to them manually in their UPI app.
+ * Spec: upi://pay?pa=<vpa>&pn=<name>&cu=INR&tn=<note>&tr=<ref>
  */
-function buildUpiUri({ amount, ref }) {
+function buildUpiUri({ ref }) {
   const params = new URLSearchParams({
     pa: PAYMENT.upiVpa,
     pn: PAYMENT.payeeName,
-    am: String(amount),
     cu: PAYMENT.currency,
     tn: `${PAYMENT.note}${ref ? ` ${ref}` : ''}`,
   });
   if (ref) params.set('tr', String(ref));
   return `upi://pay?${params.toString()}`;
 }
-
-const money = (n) => `${PAYMENT.currencySymbol}${Number(n ?? 0).toLocaleString('en-IN')}`;
 
 /**
  * BatchPaymentPanel
@@ -32,14 +30,13 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
   const [qrDataUrl, setQrDataUrl]     = useState('');
   const [staticQrOk, setStaticQrOk]   = useState(!!PAYMENT.staticQrImage); // try static image first
   const [utr, setUtr]                 = useState('');
+  const [amountPaid, setAmountPaid]   = useState('');
   const [submitting, setSubmitting]   = useState(false);
   const [error, setError]             = useState(null);
   const [done, setDone]               = useState(false);
   const [copied, setCopied]           = useState(false);
 
-  const total     = batch.totalAmount ?? (batch.certificateCount * (batch.unitAmount ?? PAYMENT.unitAmount));
-  const unit      = batch.unitAmount ?? PAYMENT.unitAmount;
-  const upiUri    = buildUpiUri({ amount: total, ref: batch.batchCode });
+  const upiUri = buildUpiUri({ ref: batch.batchCode });
 
   // Only generate a dynamic QR when there is no usable static image.
   const useStatic = !!PAYMENT.staticQrImage && staticQrOk;
@@ -61,10 +58,15 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const trimmed = utr.trim();
+    const paid = Number(amountPaid);
+    if (!amountPaid || !Number.isFinite(paid) || paid <= 0) {
+      setError('Enter the amount you paid (as communicated by our team).');
+      return;
+    }
     if (trimmed.length < 6) { setError('Enter a valid UTR / reference number (min 6 characters).'); return; }
     setSubmitting(true); setError(null);
     try {
-      const res = await submitBatchUtr(batch.id, trimmed);
+      const res = await submitBatchUtr(batch.id, { utrNumber: trimmed, amountPaid: paid });
       setDone(true);
       onPaid?.(res?.data ?? batch);
     } catch (err) {
@@ -105,13 +107,9 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
           <span className="text-gray-500">Certificates</span>
           <span className="font-medium text-gray-800">{batch.certificateCount}</span>
         </div>
-        <div className="flex items-center justify-between text-sm mt-1.5">
-          <span className="text-gray-500">Price per certificate</span>
-          <span className="font-medium text-gray-800">{money(unit)}</span>
-        </div>
         <div className="border-t border-gray-200 mt-3 pt-3 flex items-center justify-between">
           <span className="text-sm font-semibold text-gray-700">Total payable</span>
-          <span className="text-xl font-bold text-primary-900">{money(total)}</span>
+          <span className="text-sm font-semibold text-primary-900">As communicated by our team</span>
         </div>
       </div>
 
@@ -144,10 +142,10 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
 
           {/* Details */}
           <div className="flex-1 w-full space-y-2.5 text-sm">
-            {/* Amount — most prominent */}
+            {/* Amount — as communicated, no figure shown */}
             <div className="rounded-lg bg-primary-50 border border-primary-100 px-3 py-2.5 flex items-center justify-between">
               <span className="text-xs font-semibold text-primary-700 uppercase tracking-wide">Amount to pay</span>
-              <span className="text-lg font-bold text-primary-900">{money(total)}</span>
+              <span className="text-sm font-semibold text-primary-900">As communicated by admin</span>
             </div>
 
             <div className="flex items-center justify-between gap-2">
@@ -168,12 +166,12 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
             {/* Manual amount notice for static QR */}
             {useStatic && (
               <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-800 leading-relaxed">
-                This is a static QR. After scanning, <strong>enter the exact amount {money(total)}</strong>{' '}
-                manually in your UPI app before paying.
+                This is a static QR. After scanning, <strong>enter the exact amount communicated to you
+                by our team</strong> manually in your UPI app before paying.
               </div>
             )}
 
-            {/* Mobile: open UPI app directly (dynamic deep-link carries the amount) */}
+            {/* Mobile: open UPI app directly (no amount in the link — payer types it) */}
             {!useStatic && (
               <a href={upiUri}
                 className="btn-primary text-sm w-full justify-center mt-1 inline-flex sm:hidden">
@@ -182,15 +180,31 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
             )}
 
             <p className="text-[11px] text-gray-400 leading-relaxed pt-1">
-              After paying, enter the UTR / transaction reference below. Add batch
+              After paying, enter the amount and the UTR / transaction reference below. Add batch
               code <span className="font-mono">{batch.batchCode}</span> to the payment note if your app allows it.
             </p>
           </div>
         </div>
       </div>
 
-      {/* UTR submission */}
+      {/* UTR + amount submission */}
       <form onSubmit={handleSubmit} className="space-y-3">
+        <div>
+          <label className="label label-req">Amount paid (₹)</label>
+          <input
+            type="number"
+            min="1"
+            step="0.01"
+            inputMode="decimal"
+            value={amountPaid}
+            onChange={(e) => setAmountPaid(e.target.value)}
+            placeholder="Enter the amount communicated to you"
+            className="input"
+          />
+          <p className="text-[11px] text-gray-400 mt-1">
+            Enter the exact amount you transferred, as communicated by our team.
+          </p>
+        </div>
         <div>
           <label className="label label-req">UTR / Transaction reference</label>
           <input

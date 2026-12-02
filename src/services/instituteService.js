@@ -87,9 +87,9 @@ export const createBulkBatch = (file) => {
 export const downloadBatchTemplate = () =>
   instituteApi.get('/api/institute/batches/template', { responseType: 'blob' });
 
-/** Submit the UPI UTR/reference number for a batch after payment. */
-export const submitBatchUtr = (batchId, utrNumber) =>
-  instituteApi.post(`/api/institute/batches/${batchId}/utr`, { utrNumber });
+/** Submit the UPI UTR/reference number and the paid amount for a batch after payment. */
+export const submitBatchUtr = (batchId, { utrNumber, amountPaid }) =>
+  instituteApi.post(`/api/institute/batches/${batchId}/utr`, { utrNumber, amountPaid });
 
 /** List batches (paged). Items in list have NULL certificates. */
 export const listBatches = ({ page = 0, size = 20, paymentStatus = '' } = {}) => {

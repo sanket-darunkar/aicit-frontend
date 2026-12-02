@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { listBatches, getBatch, downloadBatchZip } from '../../services/instituteService.js';
-import { PAYMENT } from '../../config/siteConfig.js';
 import NewBatchModal from '../../components/institute/NewBatchModal.jsx';
 import BatchPaymentPanel from '../../components/institute/BatchPaymentPanel.jsx';
 import {
   PageHeader, Toolbar, FilterPills, DataTable,
   Pagination, StatusBadge, Modal, ErrorBanner,
 } from '../../components/ui/index.js';
-
-const money = (n) => `${PAYMENT.currencySymbol}${Number(n ?? 0).toLocaleString('en-IN')}`;
 
 const STATUS_TABS = [
   { value: '',                     label: 'All' },
@@ -81,7 +78,7 @@ export default function InstituteBatchesPage() {
     },
     { key: 'type', header: 'Type', hideOnMobile: true, render: (b) => (b.type === 'BULK' ? 'Bulk' : 'Single') },
     { key: 'certificateCount', header: 'Certs', render: (b) => b.certificateCount },
-    { key: 'totalAmount', header: 'Amount', render: (b) => <span className="font-semibold text-gray-800">{money(b.totalAmount)}</span> },
+    { key: 'totalAmount', header: 'Amount', render: () => <span className="text-sm font-medium text-gray-500">As communicated</span> },
     { key: 'paymentStatus', header: 'Payment', render: (b) => <StatusBadge status={b.paymentStatus} /> },
     { key: 'batchStatus', header: 'Status', render: (b) => <StatusBadge status={b.batchStatus} /> },
     {
@@ -111,7 +108,7 @@ export default function InstituteBatchesPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Certificate Batches" icon="🧾"
-        subtitle={`${pagination.totalElements} total · ${money(PAYMENT.unitAmount)} per certificate`}
+        subtitle={`${pagination.totalElements} total · amount as communicated by our team`}
         actions={<button onClick={() => setShowNew(true)} className="btn-primary text-sm">+ New Application</button>} />
 
       <Toolbar>
