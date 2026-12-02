@@ -61,10 +61,13 @@ export default function WhyChooseUs() {
             </p>
             {/* Logo trust display */}
             <div className="flex items-center gap-4">
-              <img src="/logos/AICIT-logo.png" alt="AICIT"
-                className="h-16 w-16 rounded-2xl object-contain p-1"
-                onError={e => { e.target.style.display='none'; }}
-              />
+              <picture>
+                <source srcSet="/logos/AICIT-logo.webp" type="image/webp" />
+                <img src="/logos/AICIT-logo.png" alt="AICIT"
+                className="h-16 w-16 rounded-2xl object-contain p-1" loading="lazy" decoding="async"
+                onError={e => { e.target.parentElement.style.display='none'; }}
+                />
+              </picture>
               <div>
                 <div className="font-heading font-bold text-primary-900">AICIT</div>
                 <div className="text-sm text-gray-500">All India Council for Information Technology</div>

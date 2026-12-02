@@ -84,12 +84,13 @@ export default function AboutSection() {
               </p>
               <div className="flex items-center justify-around gap-4 flex-wrap">
                 {[
-                  { src: '/logos/EGAC.jpeg',                                                    alt: 'EGAC' },
-                  { src: '/logos/certificado-iso-9001-logo-png_seeklogo-255202.png',            alt: 'ISO 9001' },
-                  { src: '/logos/national-career-service-ncs-national-career-service-.jpg',    alt: 'NCS' },
+                  { src: '/logos/egac-small.jpg',  alt: 'EGAC' },
+                  { src: '/logos/iso-small.png',  alt: 'ISO 9001' },
+                  { src: '/logos/ncs-small.jpg',  alt: 'NCS' },
                 ].map(({ src, alt }) => (
                   <img key={alt} src={src} alt={alt}
                     className="h-10 w-auto max-w-[80px] object-contain opacity-80 hover:opacity-100 transition-opacity"
+                    loading="lazy" decoding="async"
                     onError={e => { e.target.style.display='none'; }}
                   />
                 ))}

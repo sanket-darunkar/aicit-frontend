@@ -27,9 +27,9 @@ const LEGAL_LINKS = [
 
 // Trust badge logos
 const TRUST_BADGES = [
-  { src: '/logos/EGAC.jpeg',                               alt: 'EGAC',                 label: 'EGAC Accredited' },
-  { src: '/logos/certificado-iso-9001-logo-png_seeklogo-255202.png', alt: 'ISO 9001', label: 'ISO 9001:2015' },
-  { src: '/logos/national-career-service-ncs-national-career-service-.jpg', alt: 'NCS', label: 'Nat. Career Service' },
+  { src: '/logos/egac-small.jpg', alt: 'EGAC',                 label: 'EGAC Accredited' },
+  { src: '/logos/iso-small.png',  alt: 'ISO 9001', label: 'ISO 9001:2015' },
+  { src: '/logos/ncs-small.jpg', alt: 'NCS', label: 'Nat. Career Service' },
 ];
 
 function FooterLinkItem({ to, label }) {
@@ -82,6 +82,7 @@ export default function Footer() {
                   <img
                     src={src} alt={alt}
                     className="h-6 w-auto object-contain max-w-[56px]"
+                    loading="lazy" decoding="async"
                     onError={e => { e.target.parentElement.style.display = 'none'; }}
                   />
                 </div>
@@ -119,10 +120,13 @@ export default function Footer() {
           <div className="lg:col-span-1">
             {/* Logo */}
             <div className="flex items-center gap-3 mb-5">
-              <img src="/logos/AICIT-logo.png" alt="AICIT"
-                className="h-12 w-12 rounded-xl object-contain p-1"
-                onError={e => { e.target.style.display='none'; }}
-              />
+              <picture>
+                <source srcSet="/logos/AICIT-logo.webp" type="image/webp" />
+                <img src="/logos/AICIT-logo.png" alt="AICIT"
+                className="h-12 w-12 rounded-xl object-contain p-1" loading="lazy" decoding="async"
+                onError={e => { e.target.parentElement.style.display='none'; }}
+                />
+              </picture>
               <div>
                 <div className="text-white font-heading font-extrabold text-xl tracking-wider">AICIT</div>
                 <div className="text-blue-300 text-[9px] font-medium tracking-tight uppercase">

@@ -35,10 +35,13 @@ export default function AdminLoginPage() {
         {/* Logo */}
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex flex-col items-center gap-3">
-            <img src="/logos/AICIT-logo.png" alt="AICIT"
+            <picture>
+              <source srcSet="/logos/AICIT-logo.webp" type="image/webp" />
+              <img src="/logos/AICIT-logo.png" alt="AICIT"
               className="h-16 w-16 rounded-2xl object-contain p-1.5"
-              onError={e => { e.target.style.display='none'; }}
-            />
+              onError={e => { e.target.parentElement.style.display='none'; }}
+              />
+            </picture>
             <div>
               <div className="text-white font-heading font-extrabold text-2xl tracking-wider">AICIT</div>
               <div className="text-blue-400 text-xs font-medium tracking-widest uppercase mt-0.5">

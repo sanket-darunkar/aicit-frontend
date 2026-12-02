@@ -5,9 +5,9 @@ import { publicApi } from '../../services/api.js';
 import { useLang } from '../../i18n/LanguageContext.jsx';
 
 const TRUST_ITEMS = [
-  { src: '/logos/EGAC.jpeg',                                              alt: 'EGAC' },
-  { src: '/logos/certificado-iso-9001-logo-png_seeklogo-255202.png',      alt: 'ISO 9001' },
-  { src: '/logos/national-career-service-ncs-national-career-service-.jpg', alt: 'NCS' },
+  { src: '/logos/egac-small.jpg',  alt: 'EGAC' },
+  { src: '/logos/iso-small.png',   alt: 'ISO 9001' },
+  { src: '/logos/ncs-small.jpg',   alt: 'NCS' },
 ];
 
 function StatCard({ label, value, loading, icon }) {
@@ -181,7 +181,9 @@ export default function Hero() {
             <div className="relative">
               <div className="absolute inset-0 bg-gold-500/20 rounded-3xl blur-3xl" />
               <div className="relative glass rounded-3xl p-8 text-center border border-white/20">
-                <img src="/logos/AICIT-logo.png" alt="AICIT"
+                <picture>
+                  <source srcSet="/logos/AICIT-logo.webp" type="image/webp" />
+                  <img src="/logos/AICIT-logo.png" alt="AICIT"
                   className="h-24 w-24 mx-auto rounded-2xl object-contain p-2 mb-5"
                   onError={e => {
                     e.target.replaceWith(Object.assign(document.createElement('div'), {
@@ -190,6 +192,7 @@ export default function Hero() {
                     }));
                   }}
                 />
+                </picture>
                 <h2 className="text-white font-heading font-bold text-xl mb-1">All India Council for</h2>
                 <h2 className="text-gold-400 font-heading font-bold text-xl">Information Technology</h2>
                 <p className="text-blue-300 text-sm mt-3 leading-relaxed">

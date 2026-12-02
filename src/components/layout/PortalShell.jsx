@@ -72,9 +72,12 @@ export default function PortalShell({ brand, nav, extraNav = [], user, onLogout,
       {/* Brand */}
       <div className={`flex items-center gap-3 border-b border-white/10 ${collapsed && !mobile ? 'px-0 justify-center py-5' : 'px-5 py-5'}`}>
         <Link to={nav[0]?.to || '/'} className="flex items-center gap-3 min-w-0">
-          <img src="/logos/AICIT-logo.png" alt="AICIT"
+          <picture>
+            <source srcSet="/logos/AICIT-logo.webp" type="image/webp" />
+            <img src="/logos/AICIT-logo.png" alt="AICIT"
             className="h-9 w-9 rounded-xl object-contain flex-shrink-0 bg-white/5 p-0.5"
-            onError={e => { e.target.style.display = 'none'; }} />
+            onError={e => { e.target.parentElement.style.display = 'none'; }} />
+          </picture>
           {(!collapsed || mobile) && (
             <div className="min-w-0">
               <div className="font-heading font-extrabold text-base tracking-wider leading-none">{brand.title}</div>
