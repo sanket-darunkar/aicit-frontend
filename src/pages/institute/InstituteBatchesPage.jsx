@@ -63,7 +63,11 @@ export default function InstituteBatchesPage() {
     },
     { key: 'type', header: 'Type', hideOnMobile: true, render: (b) => (b.type === 'BULK' ? 'Bulk' : 'Single') },
     { key: 'certificateCount', header: 'Certs', render: (b) => b.certificateCount },
-    { key: 'totalAmount', header: 'Amount', render: () => <span className="text-sm font-medium text-gray-500">As communicated</span> },
+    { key: 'totalAmount', header: 'Amount', render: (b) => (
+      b.totalAmount && Number(b.totalAmount) > 0
+        ? <span className="text-sm font-semibold text-gray-800">₹{Number(b.totalAmount).toLocaleString('en-IN')}</span>
+        : <span className="text-sm text-gray-400">—</span>
+    )},
     { key: 'paymentStatus', header: 'Payment', render: (b) => <StatusBadge status={b.paymentStatus} /> },
     { key: 'batchStatus', header: 'Status', render: (b) => <StatusBadge status={b.batchStatus} /> },
     {

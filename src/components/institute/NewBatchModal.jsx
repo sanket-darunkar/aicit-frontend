@@ -69,7 +69,7 @@ function ModeChooser({ onPick }) {
         className="card-flat text-left p-5 hover:shadow-card-hover transition-shadow border border-gray-100 rounded-2xl">
         <div className="text-2xl mb-2">📝</div>
         <div className="font-heading font-bold text-primary-900">Bulk Certificate Entry</div>
-        <p className="text-sm text-gray-500 mt-1">Enter multiple students at once. Set the fee per row — or paste straight from Excel.</p>
+        <p className="text-sm text-gray-500 mt-1">Enter multiple students at once. Set one certificate rate for the whole batch — or paste straight from Excel.</p>
       </button>
     </div>
   );
