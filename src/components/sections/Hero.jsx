@@ -227,7 +227,6 @@ export default function Hero() {
 // ── Inline quick verify ───────────────────────────────────────
 function QuickVerifyCard({ t }) {
   const [input, setInput] = useState('');
-  const navigate = Link; // use navigate via Link redirect trick
   return (
     <div className="glass rounded-2xl p-5 border border-white/15">
       <div className="flex items-center gap-2 mb-3">
