@@ -30,7 +30,9 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
   const [qrDataUrl, setQrDataUrl]     = useState('');
   const [staticQrOk, setStaticQrOk]   = useState(!!PAYMENT.staticQrImage); // try static image first
   const [utr, setUtr]                 = useState('');
-  const [amountPaid, setAmountPaid]   = useState('');
+  const [amountPaid, setAmountPaid]   = useState(
+    batch.totalAmount && Number(batch.totalAmount) > 0 ? String(Number(batch.totalAmount)) : ''
+  );
   const [submitting, setSubmitting]   = useState(false);
   const [error, setError]             = useState(null);
   const [done, setDone]               = useState(false);
@@ -60,7 +62,7 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
     const trimmed = utr.trim();
     const paid = Number(amountPaid);
     if (!amountPaid || !Number.isFinite(paid) || paid <= 0) {
-      setError('Enter the amount you paid (as communicated by our team).');
+      setError('Enter the amount you paid.');
       return;
     }
     if (trimmed.length < 6) { setError('Enter a valid UTR / reference number (min 6 characters).'); return; }
@@ -109,7 +111,10 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
         </div>
         <div className="border-t border-gray-200 mt-3 pt-3 flex items-center justify-between">
           <span className="text-sm font-semibold text-gray-700">Total payable</span>
-          <span className="text-sm font-semibold text-primary-900">As communicated by our team</span>
+          {batch.totalAmount && Number(batch.totalAmount) > 0
+            ? <span className="text-lg font-bold text-primary-900">₹{Number(batch.totalAmount).toLocaleString('en-IN')}</span>
+            : <span className="text-sm font-semibold text-primary-900">As communicated by our team</span>
+          }
         </div>
       </div>
 
@@ -142,10 +147,13 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
 
           {/* Details */}
           <div className="flex-1 w-full space-y-2.5 text-sm">
-            {/* Amount — as communicated, no figure shown */}
+            {/* Amount — show if known, otherwise communicated */}
             <div className="rounded-lg bg-primary-50 border border-primary-100 px-3 py-2.5 flex items-center justify-between">
               <span className="text-xs font-semibold text-primary-700 uppercase tracking-wide">Amount to pay</span>
-              <span className="text-sm font-semibold text-primary-900">As communicated by admin</span>
+              {batch.totalAmount && Number(batch.totalAmount) > 0
+                ? <span className="text-sm font-bold text-primary-900">₹{Number(batch.totalAmount).toLocaleString('en-IN')}</span>
+                : <span className="text-sm font-semibold text-primary-900">As communicated by admin</span>
+              }
             </div>
 
             <div className="flex items-center justify-between gap-2">
@@ -202,7 +210,7 @@ export default function BatchPaymentPanel({ batch, onPaid, onClose }) {
             className="input"
           />
           <p className="text-[11px] text-gray-400 mt-1">
-            Enter the exact amount you transferred, as communicated by our team.
+            Confirm the exact amount you transferred{batch.totalAmount && Number(batch.totalAmount) > 0 ? ` (₹${Number(batch.totalAmount).toLocaleString('en-IN')} as per your application)` : ', as communicated by our team'}.
           </p>
         </div>
         <div>

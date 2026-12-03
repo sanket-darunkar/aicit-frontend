@@ -5,35 +5,33 @@ import { searchPublicCourses } from '../../services/publicService.js';
 /**
  * BulkEntryFlow — table-based bulk certificate entry.
  *
- * Rows reference EXISTING students (picked by name or the institute's own
- * student code) and existing courses (name or code). Marks + optional grade.
- * The certificate type (Typing / General) is derived from the course, exactly
- * as the PDF generator does.
+ * Each row captures: student, course, marks, grade, issue date, certificate fee.
+ * Different rows can have different fees; the total is summed from individual rows.
  *
- * Supports pasting rows copied from Excel/Google Sheets (tab- or
- * comma-separated) via the paste box or directly into the first row's
- * Student Name cell.
- *
- * Props: onBack(), onCreated(batch) — called with the created BatchResponse
- * so the modal can move on to payment.
+ * Supports pasting rows copied from Excel/Google Sheets.
+ * Props: onBack(), onCreated(batch)
  */
-
 const MAX_ROWS = 200;
+const DEFAULT_FEE = '';   // blank → server falls back to UNIT_AMOUNT (₹250)
 
 let rowSeq = 0;
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
 const blankRow = () => ({
   key: ++rowSeq,
   name: '', code: '', courseText: '', course: null,
   marks: '', grade: '',
-  errors: {},        // field → message
-  serverError: '',   // reason a row was skipped server-side
-  status: '',        // '' | 'created'
+  issueDate: todayIso(),
+  amount: DEFAULT_FEE,
+  errors: {},
+  serverError: '',
+  status: '',
 });
 
 const certTypeOf = (course) =>
   course && /typing/i.test(course.name ?? '') ? 'Typing' : course ? 'General' : '';
 
-// ── Client-side matching against the loaded students/courses ──
+// ── Client-side matching ──────────────────────────────────────
 function matchStudent(students, code, name) {
   const c = (code ?? '').trim().toLowerCase();
   if (c) {
@@ -43,7 +41,7 @@ function matchStudent(students, code, name) {
   const n = (name ?? '').trim().toLowerCase();
   if (n) {
     const byName = students.filter(s => (s.fullName ?? '').toLowerCase() === n);
-    if (byName.length === 1) return byName[0];   // unique name match only
+    if (byName.length === 1) return byName[0];
   }
   return null;
 }
@@ -63,8 +61,9 @@ function looksLikeHeader(cells) {
   const joined = cells.join(' ').toLowerCase();
   return /name/.test(joined) && /(id|course|student)/.test(joined);
 }
-
 const isTypeColumn = (v) => /typing|general|certificate|^type$/i.test(v ?? '');
+const isDateLike   = (v) => /\d{2,4}[-/]\d{1,2}[-/]\d{1,4}/.test(v ?? '') || /^\d{4}-\d{2}-\d{2}$/.test(v ?? '');
+const isAmountLike = (v) => /^₹?\d+(\.\d{1,2})?$/.test((v ?? '').trim());
 
 function parsePasted(text) {
   const out = [];
@@ -73,74 +72,89 @@ function parsePasted(text) {
     const cells = (line.includes('\t') ? line.split('\t') : line.split(',')).map(c => c.trim());
     if (!cells.some(Boolean)) continue;
     if (looksLikeHeader(cells)) continue;
-    // Expected column order: Name, Student ID, Course, Marks, Grade (Certificate Type column ignored)
+    // Expected columns: Name, Student ID, Course, Marks, Grade, Issue Date, Fee
+    // Certificate Type column (derived) is auto-skipped if detected
+    const filtered = [];
+    for (const c of cells) {
+      if (isTypeColumn(c) && filtered.length === 4) continue;  // skip cert-type column
+      filtered.push(c);
+    }
     out.push({
-      name:  cells[0] ?? '',
-      code:  cells[1] ?? '',
-      courseText: cells[2] ?? '',
-      marks: cells[3] ?? '',
-      grade: cells[4] && !isTypeColumn(cells[4]) ? cells[4] : '',
+      name:       filtered[0] ?? '',
+      code:       filtered[1] ?? '',
+      courseText: filtered[2] ?? '',
+      marks:      filtered[3] ?? '',
+      grade:      filtered[4] && !isDateLike(filtered[4]) && !isAmountLike(filtered[4]) ? filtered[4] : '',
+      issueDate:  (() => {
+        const raw = filtered.find((v, i) => i >= 4 && isDateLike(v));
+        if (!raw) return todayIso();
+        // Try to normalise d/m/yyyy or dd/mm/yyyy to yyyy-mm-dd
+        const m = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+        if (m) {
+          const yr = m[3].length === 2 ? '20' + m[3] : m[3];
+          return `${yr}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+        }
+        return raw.includes('-') ? raw : todayIso();
+      })(),
+      amount:     (() => {
+        const raw = filtered.find((v, i) => i >= 4 && isAmountLike(v));
+        if (!raw) return DEFAULT_FEE;
+        return raw.replace('₹', '').trim();
+      })(),
     });
   }
   return out;
 }
 
 export default function BulkEntryFlow({ onBack, onCreated }) {
-  const [students, setStudents]       = useState(null);  // null = loading
-  const [courses, setCourses]         = useState(null);
-  const [rows, setRows]               = useState([blankRow(), blankRow(), blankRow()]);
-  const [pasteOpen, setPasteOpen]     = useState(false);
-  const [pasteText, setPasteText]     = useState('');
-  const [loading, setLoading]         = useState(false); // submit in flight
-  const [error, setError]             = useState('');
-  const [result, setResult]           = useState(null);  // BulkCreateResult
-  const [touched, setTouched]         = useState(false); // show inline errors after first submit attempt
+  const [students, setStudents] = useState(null);
+  const [courses,  setCourses]  = useState(null);
+  const [rows,     setRows]     = useState([blankRow(), blankRow(), blankRow()]);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [loading,  setLoading]  = useState(false);
+  const [error,    setError]    = useState('');
+  const [result,   setResult]   = useState(null);
+  const [touched,  setTouched]  = useState(false);
   const nameInputRef = useRef(null);
 
-  // Load this institute's students (paged loop) + the public course catalog once.
+  // Load students + courses once
   useEffect(() => {
     (async () => {
       const acc = [];
       try {
-        for (let page = 0; page < 10; page++) {   // cap at 1000 students
+        for (let page = 0; page < 10; page++) {
           const body = await listStudents({ page, size: 100 });
           const content = body?.data?.content ?? [];
           acc.push(...content);
-          const last = body?.data?.last ?? true;
-          if (last || content.length === 0) break;
+          if ((body?.data?.last ?? true) || content.length === 0) break;
         }
-      } catch { /* fall back to manual code entry + server validation */ }
+      } catch { /* server validation covers bad IDs */ }
       setStudents(acc);
     })();
     (async () => {
       const acc = [];
       try {
-        for (let page = 0; page < 5; page++) {     // cap at 500 courses
+        for (let page = 0; page < 5; page++) {
           const body = await searchPublicCourses({ page, size: 100 });
           const content = body?.data?.content ?? [];
           acc.push(...content);
-          const last = body?.data?.last ?? true;
-          if (last || content.length === 0) break;
+          if ((body?.data?.last ?? true) || content.length === 0) break;
         }
-      } catch { /* server validation still catches bad courses */ }
+      } catch { /* server validation covers bad courses */ }
       setCourses(acc);
     })();
   }, []);
 
   // ── Row helpers ───────────────────────────────────────────
-  const addRow = () =>
-    setRows(rs => (rs.length >= MAX_ROWS ? rs : [...rs, blankRow()]));
-
-  const removeRow = (key) =>
-    setRows(rs => (rs.length <= 1 ? [blankRow()] : rs.filter(r => r.key !== key)));
-
-  const clearAll = () => {
+  const addRow    = () => setRows(rs => rs.length >= MAX_ROWS ? rs : [...rs, blankRow()]);
+  const removeRow = (key) => setRows(rs => rs.length <= 1 ? [blankRow()] : rs.filter(r => r.key !== key));
+  const clearAll  = () => {
     setRows([blankRow(), blankRow(), blankRow()]);
     setError(''); setResult(null); setTouched(false);
     nameInputRef.current?.focus();
   };
 
-  // Resolve name/code text against the loaded students list.
   const resolveStudent = (row) => matchStudent(students ?? [], row.code, row.name);
 
   const setCell = (key, field, value) =>
@@ -157,21 +171,27 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
       return next;
     }));
 
-  // ── Validation (per row, computed live) ────────────────────
+  // ── Validation ────────────────────────────────────────────
   const validate = useCallback((rs) => {
     const seen = new Map();
     return rs.map(r => {
       const errors = {};
       const student = r.code || r.name ? resolveStudent(r) : null;
       const course  = r.course ?? matchCourse(courses ?? [], r.courseText);
-      if (r.name.trim() || r.code.trim() || r.courseText.trim() || r.marks.trim() || r.grade.trim()) {
+      const isFilled = r.name.trim() || r.code.trim() || r.courseText.trim() || r.marks.trim() || r.grade.trim();
+      if (isFilled) {
         if (!student) errors.code = r.code
-          ? `No student found with ID “${r.code}” in your institute`
-          : 'Enter a valid Student ID or full name (pick from suggestions)';
+          ? `No student found with ID "${r.code}" in your institute`
+          : 'Enter a valid Student ID or full name';
         if (!course) errors.courseText = r.courseText
-          ? `Course “${r.courseText}” not found`
+          ? `Course "${r.courseText}" not found`
           : 'Course is required';
         if (!r.marks.trim()) errors.marks = 'Marks are required';
+        // Amount validation — optional but must be positive if provided
+        if (r.amount && r.amount.trim()) {
+          const n = parseFloat(r.amount);
+          if (isNaN(n) || n <= 0) errors.amount = 'Fee must be a positive number';
+        }
         if (student && course) {
           const key = `${student.id}|${course.id}`;
           if (seen.has(key)) errors.code = `Duplicate of row ${seen.get(key)} (same student & course)`;
@@ -182,12 +202,17 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
     });
   }, [students, courses, resolveStudent]);
 
-  const validated = useMemo(() => validate(rows), [rows, validate]);
-
+  const validated  = useMemo(() => validate(rows), [rows, validate]);
   const filledRows = validated.filter(r =>
     r.name.trim() || r.code.trim() || r.courseText.trim() || r.marks.trim() || r.grade.trim());
   const errorRows  = filledRows.filter(r => Object.keys(r.errors).length > 0 || r.serverError);
-  const readyRows   = filledRows.filter(r => Object.keys(r.errors).length === 0 && !r.serverError);
+  const readyRows  = filledRows.filter(r => Object.keys(r.errors).length === 0 && !r.serverError);
+
+  // Running total from ready rows (what will be sent to backend)
+  const readyTotal = readyRows.reduce((sum, r) => {
+    const fee = r.amount && r.amount.trim() ? parseFloat(r.amount) : 250;
+    return sum + (isNaN(fee) ? 250 : fee);
+  }, 0);
 
   // ── Paste ─────────────────────────────────────────────────
   const fillFromPasted = (parsed, startRowKey) => {
@@ -209,7 +234,7 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
 
   const handlePaste = (e, rowKey) => {
     const text = e.clipboardData?.getData('text');
-    if (!text || (!text.includes('\n') && !text.includes('\t'))) return; // normal paste
+    if (!text || (!text.includes('\n') && !text.includes('\t'))) return;
     e.preventDefault();
     fillFromPasted(parsePasted(text), rowKey);
   };
@@ -230,22 +255,23 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
         course:    c.code,
         marks:     r.marks.trim(),
         grade:     r.grade.trim() || null,
+        issueDate: r.issueDate || null,
+        amount:    r.amount && r.amount.trim() ? parseFloat(r.amount) : null,
       };
     });
 
     setLoading(true);
     try {
-      const res = await createBulkRows(payload);
-      const data   = res.data;                     // BulkCreateResult
-      const skipped = data.skippedRows ?? [];       // rowNumber is 1-based over payload
+      const res    = await createBulkRows(payload);
+      const data   = res.data;
+      const skipped = data.skippedRows ?? [];
 
-      // Apply the outcome to the table: created rows are consumed, skipped rows stay.
       setRows(rs => {
         const readyList = rs.filter(r => Object.keys(r.errors).length === 0 && !r.serverError);
         const byKey = new Map(readyList.map((r, i) => [r.key, i]));
         return rs.map(r => {
           const i = byKey.get(r.key);
-          if (i === undefined) return r;             // not part of this submission
+          if (i === undefined) return r;
           const skippedRow = skipped.find(s => s.rowNumber === i + 1);
           if (skippedRow) {
             return { ...r, serverError: (skippedRow.errors ?? []).join('; ') || 'Skipped by the server', status: '' };
@@ -266,9 +292,10 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
     }
   };
 
-  // ── Result summary screen ──────────────────────────────────
+  // ── Result summary ────────────────────────────────────────
   if (result) {
     const failedRows = rows.filter(r => r.serverError);
+    const totalAmt   = result.batch?.totalAmount ?? 0;
     return (
       <div className="space-y-5">
         <div className="rounded-2xl border border-green-100 bg-green-50 p-5">
@@ -279,12 +306,11 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
                 {result.createdCount} application{result.createdCount === 1 ? '' : 's'} submitted
               </div>
               <div className="text-sm text-green-700">
-                Batch {result.batch.batchCode} · {result.batch.certificateCount} certificate{result.batch.certificateCount === 1 ? '' : 's'} · ₹{result.batch.totalAmount} total
+                Batch {result.batch.batchCode} · {result.batch.certificateCount} certificate{result.batch.certificateCount === 1 ? '' : 's'} · Total ₹{Number(totalAmt).toLocaleString('en-IN')}
               </div>
             </div>
           </div>
         </div>
-
         {failedRows.length > 0 && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
             <div className="text-sm font-semibold text-amber-800 mb-2">
@@ -292,12 +318,11 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
             </div>
             <ul className="text-xs text-amber-800 space-y-1 max-h-28 overflow-y-auto">
               {failedRows.map(r => (
-                <li key={r.key}>Row “{r.name || r.code}” · {r.courseText} — {r.serverError}</li>
+                <li key={r.key}>Row "{r.name || r.code}" · {r.courseText} — {r.serverError}</li>
               ))}
             </ul>
           </div>
         )}
-
         <div className="flex gap-3 justify-between">
           <button
             onClick={() => {
@@ -310,9 +335,7 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
             className="btn-ghost text-sm">
             {failedRows.length > 0 ? '← Fix remaining rows' : '← Enter more students'}
           </button>
-          <button
-            onClick={() => onCreated(result.batch)}
-            className="btn-primary text-sm">
+          <button onClick={() => onCreated(result.batch)} className="btn-primary text-sm">
             Proceed to payment →
           </button>
         </div>
@@ -328,7 +351,7 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
       <div>
         <h4 className="font-heading font-bold text-primary-900">Bulk Certificate Entry</h4>
         <p className="text-sm text-gray-500 mt-0.5">
-          Enter multiple students at once using a simple form — no CSV needed.
+          Enter multiple students. Set the fee per row — different students can have different fees.
         </p>
       </div>
 
@@ -338,7 +361,7 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
           className="btn-ghost text-sm border border-primary-200 disabled:opacity-40">
           + Add Student
         </button>
-        <button onClick={() => { setPasteOpen(o => !o); }}
+        <button onClick={() => setPasteOpen(o => !o)}
           className="btn-ghost text-sm border border-primary-200">
           📋 Paste from Excel
         </button>
@@ -354,14 +377,14 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
       {pasteOpen && (
         <div className="rounded-xl border border-primary-100 bg-primary-50/50 p-4 space-y-2">
           <div className="text-xs text-gray-600">
-            Copy student rows from Excel / Google Sheets (columns: <b>Name, Student ID, Course, Marks, Grade</b>)
-            and paste them below. The table fills automatically.
+            Copy rows from Excel / Google Sheets (columns: <b>Name, Student ID, Course, Marks, Grade, Issue Date, Fee</b>)
+            and paste below. Issue Date and Fee are optional columns.
           </div>
           <textarea
             value={pasteText}
             onChange={e => setPasteText(e.target.value)}
             rows={5}
-            placeholder={'Rahul Sharma\t26-001\tTyping\t90\tA\nPriya Patil\t26-002\tTyping\t85\tB'}
+            placeholder={'Rahul Sharma\t26-001\tTyping\t90\tA\t03/12/2026\t100\nPriya Patil\t26-002\tTyping\t85\tB\t03/12/2026\t100'}
             className="input font-mono text-xs"
           />
           <div className="flex gap-2">
@@ -379,7 +402,7 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
       {/* Table */}
       <div className={`rounded-2xl border ${errorRows.length && touched ? 'border-red-200' : 'border-gray-100'} overflow-hidden`}>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[760px]">
+          <table className="w-full text-sm min-w-[940px]">
             <thead className="table-header">
               <tr>
                 <th className="table-th">#</th>
@@ -387,8 +410,10 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
                 <th className="table-th">Student ID</th>
                 <th className="table-th">Course</th>
                 <th className="table-th">Marks</th>
-                <th className="table-th">Certificate Type</th>
+                <th className="table-th">Type</th>
                 <th className="table-th">Grade</th>
+                <th className="table-th">Issue Date</th>
+                <th className="table-th">Fee (₹)</th>
                 <th className="table-th w-10"></th>
               </tr>
             </thead>
@@ -402,7 +427,7 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
                     <td className="table-td text-gray-400">{i + 1}</td>
 
                     {/* Student name */}
-                    <td className="px-2 py-2 min-w-[170px]">
+                    <td className="px-2 py-2 min-w-[150px]">
                       <CellInput
                         value={r.name}
                         onPaste={e => handlePaste(e, r.key)}
@@ -414,7 +439,7 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
                     </td>
 
                     {/* Student ID */}
-                    <td className="px-2 py-2 min-w-[130px]">
+                    <td className="px-2 py-2 min-w-[120px]">
                       <div className="relative">
                         <CellInput
                           value={r.code}
@@ -428,17 +453,13 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
                             <option key={s.id} value={s.studentId}>{s.fullName}</option>
                           ))}
                         </datalist>
-                        {student && (
-                          <div className="text-[10px] text-trust-700 mt-0.5 truncate">✓ {student.fullName}</div>
-                        )}
-                        {touched && r.errors.code && (
-                          <div className="text-[10px] text-red-600 mt-0.5 leading-tight">{r.errors.code}</div>
-                        )}
+                        {student && <div className="text-[10px] text-trust-700 mt-0.5 truncate">✓ {student.fullName}</div>}
+                        {touched && r.errors.code && <div className="text-[10px] text-red-600 mt-0.5 leading-tight">{r.errors.code}</div>}
                       </div>
                     </td>
 
                     {/* Course */}
-                    <td className="px-2 py-2 min-w-[180px]">
+                    <td className="px-2 py-2 min-w-[160px]">
                       <div>
                         <CellInput
                           value={r.courseText}
@@ -461,7 +482,7 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
                     </td>
 
                     {/* Marks */}
-                    <td className="px-2 py-2 w-24">
+                    <td className="px-2 py-2 w-20">
                       <CellInput
                         value={r.marks}
                         onChange={v => setCell(r.key, 'marks', v)}
@@ -469,13 +490,11 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
                         placeholder="90"
                         small
                       />
-                      {touched && r.errors.marks && (
-                        <div className="text-[10px] text-red-600 mt-0.5">{r.errors.marks}</div>
-                      )}
+                      {touched && r.errors.marks && <div className="text-[10px] text-red-600 mt-0.5">{r.errors.marks}</div>}
                     </td>
 
                     {/* Certificate type (derived) */}
-                    <td className="table-td w-28">
+                    <td className="table-td w-24">
                       {course ? (
                         <span className={`badge ${/typing/i.test(course.name) ? 'badge-gold' : 'badge-blue'}`}>
                           {certTypeOf(course)}
@@ -484,20 +503,37 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
                     </td>
 
                     {/* Grade */}
-                    <td className="px-2 py-2 w-20">
-                      <CellInput
-                        value={r.grade}
-                        onChange={v => setCell(r.key, 'grade', v)}
-                        placeholder="A"
-                        small
+                    <td className="px-2 py-2 w-16">
+                      <CellInput value={r.grade} onChange={v => setCell(r.key, 'grade', v)} placeholder="A" small />
+                    </td>
+
+                    {/* Issue Date */}
+                    <td className="px-2 py-2 w-36">
+                      <input
+                        type="date"
+                        value={r.issueDate}
+                        onChange={e => setCell(r.key, 'issueDate', e.target.value)}
+                        className="w-full px-2 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent hover:border-gray-300"
                       />
+                    </td>
+
+                    {/* Fee */}
+                    <td className="px-2 py-2 w-24">
+                      <div>
+                        <CellInput
+                          value={r.amount}
+                          onChange={v => setCell(r.key, 'amount', v)}
+                          invalid={touched && !!r.errors.amount}
+                          placeholder="250"
+                          small
+                        />
+                        {touched && r.errors.amount && <div className="text-[10px] text-red-600 mt-0.5">{r.errors.amount}</div>}
+                      </div>
                     </td>
 
                     {/* Remove */}
                     <td className="table-td text-center">
-                      <button
-                        onClick={() => removeRow(r.key)}
-                        title="Remove row"
+                      <button onClick={() => removeRow(r.key)} title="Remove row"
                         className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -511,16 +547,31 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
           </table>
         </div>
 
+        {/* Total footer — always visible once there are ready rows */}
+        {readyRows.length > 0 && (
+          <div className="border-t border-gray-100 bg-gray-50 px-4 py-3 flex items-center justify-between">
+            <span className="text-sm text-gray-600 font-medium">
+              {readyRows.length} certificate{readyRows.length !== 1 ? 's' : ''}
+              <span className="text-gray-400 font-normal ml-1">(ready to submit)</span>
+            </span>
+            <div className="text-right">
+              <span className="text-xs text-gray-400 block">Total Amount</span>
+              <span className="text-lg font-bold text-primary-900">
+                ₹{readyTotal.toLocaleString('en-IN')}
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Mobile hint */}
         <div className="sm:hidden px-3 py-2 bg-gray-50 text-[11px] text-gray-400 border-t border-gray-100">
           Swipe the table sideways to see all columns →
         </div>
       </div>
 
-      {/* Status messages */}
       {loadingData && (
         <div className="flex items-center gap-2 text-sm text-gray-400">
-          <Spinner /> Loading your students & courses…
+          <Spinner /> Loading your students &amp; courses…
         </div>
       )}
       {error && (
@@ -528,11 +579,10 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
       )}
       {touched && readyRows.length > 0 && errorRows.length === 0 && (
         <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
-          All {readyRows.length} row{readyRows.length > 1 ? 's are' : ' is'} valid and ready to submit.
+          All {readyRows.length} row{readyRows.length > 1 ? 's are' : ' is'} valid · Total ₹{readyTotal.toLocaleString('en-IN')}
         </div>
       )}
 
-      {/* Actions */}
       <div className="flex gap-3 justify-between pt-1">
         <button onClick={onBack} className="btn-ghost text-sm">← Back</button>
         <button
@@ -541,7 +591,7 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
           className="btn-primary text-sm disabled:opacity-50">
           {loading
             ? <><Spinner /> Submitting…</>
-            : `Submit All Applications${readyRows.length ? ` (${readyRows.length})` : ''}`}
+            : `Submit ${readyRows.length ? `${readyRows.length} ` : ''}Application${readyRows.length !== 1 ? 's' : ''}${readyTotal > 0 ? ` · ₹${readyTotal.toLocaleString('en-IN')}` : ''}`}
         </button>
       </div>
     </div>

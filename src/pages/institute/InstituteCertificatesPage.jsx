@@ -46,7 +46,11 @@ export default function InstituteCertificatesPage() {
       ),
     },
     { key: 'courseName', header: 'Course',
-      render: (c) => <span className="text-gray-600 truncate block max-w-[200px]">{c.courseName}</span> },
+      render: (c) => <span className="text-gray-600 truncate block max-w-[180px]">{c.courseName}</span> },
+    { key: 'issueDate', header: 'Issue Date', hideOnMobile: true,
+      render: (c) => <span className="text-gray-600 text-xs">{c.issueDate || '—'}</span> },
+    { key: 'amount', header: 'Fee', hideOnMobile: true,
+      render: (c) => <span className="text-gray-700 text-xs font-medium">{c.amount ? `₹${Number(c.amount).toLocaleString('en-IN')}` : '—'}</span> },
     { key: 'status', header: 'Status', render: (c) => <StatusBadge status={c.status} /> },
     {
       key: 'actions', header: 'Actions', align: 'right',

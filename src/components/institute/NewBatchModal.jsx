@@ -63,23 +63,32 @@ function ModeChooser({ onPick }) {
         className="card-flat text-left p-5 hover:shadow-card-hover transition-shadow border border-gray-100 rounded-2xl">
         <div className="text-2xl mb-2">🎓</div>
         <div className="font-heading font-bold text-primary-900">Single certificate</div>
-        <p className="text-sm text-gray-500 mt-1">Apply for one student. The payable amount is communicated by our team.</p>
+        <p className="text-sm text-gray-500 mt-1">Apply for one student. Enter the certificate fee as communicated by our team.</p>
       </button>
       <button onClick={() => onPick('bulk')}
         className="card-flat text-left p-5 hover:shadow-card-hover transition-shadow border border-gray-100 rounded-2xl">
         <div className="text-2xl mb-2">📝</div>
         <div className="font-heading font-bold text-primary-900">Bulk Certificate Entry</div>
-        <p className="text-sm text-gray-500 mt-1">Enter multiple students at once using a simple form — or paste rows straight from Excel.</p>
+        <p className="text-sm text-gray-500 mt-1">Enter multiple students at once. Set the fee per row — or paste straight from Excel.</p>
       </button>
     </div>
   );
 }
 
 // ── Single flow ───────────────────────────────────────────────
+/** Returns today's date as YYYY-MM-DD for the date input default value. */
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function SingleFlow({ onBack, onCreated }) {
   const [students, setStudents] = useState([]);
-  const [course, setCourse]     = useState(null);   // selected course object (from CourseFinder)
-  const [form, setForm]         = useState({ studentId: '', courseId: '', marks: '', grade: '' });
+  const [course, setCourse]     = useState(null);
+  const [form, setForm]         = useState({
+    studentId: '', courseId: '', marks: '', grade: '',
+    issueDate: todayIso(),   // default to today; institute can change
+    amount: '',              // empty → server uses UNIT_AMOUNT (₹250)
+  });
   const [step, setStep]         = useState('form');   // form | preview
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState(null);
@@ -93,6 +102,9 @@ function SingleFlow({ onBack, onCreated }) {
   const goPreview = (e) => {
     e.preventDefault();
     if (!form.studentId || !form.courseId) { setError('Select a student and a course.'); return; }
+    if (form.amount && (isNaN(Number(form.amount)) || Number(form.amount) <= 0)) {
+      setError('Certificate fee must be a positive number.'); return;
+    }
     setError(null);
     setStep('preview');
   };
@@ -100,27 +112,33 @@ function SingleFlow({ onBack, onCreated }) {
   const create = async () => {
     setLoading(true); setError(null);
     try {
-      const res = await createSingleBatch({
+      const payload = {
         studentId: parseInt(form.studentId, 10),
         courseId:  parseInt(form.courseId, 10),
         marks:     form.marks || null,
         grade:     form.grade || null,
-      });
+        issueDate: form.issueDate || null,
+        amount:    form.amount ? parseFloat(form.amount) : null,
+      };
+      const res = await createSingleBatch(payload);
       onCreated(res.data);
     } catch (err) { setError(err.message); setLoading(false); }
   };
+
+  const displayAmount = form.amount ? `₹${parseFloat(form.amount).toLocaleString('en-IN')}` : 'As communicated by our team';
 
   if (step === 'preview') {
     return (
       <div className="space-y-5">
         <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-2 text-sm">
-          <Row label="Student" value={`${student?.fullName ?? '—'} (${student?.studentId ?? ''})`} />
-          <Row label="Course" value={course?.name ?? '—'} />
-          {form.marks && <Row label="Marks" value={form.marks} />}
-          {form.grade && <Row label="Grade" value={form.grade} />}
+          <Row label="Student"    value={`${student?.fullName ?? '—'} (${student?.studentId ?? ''})`} />
+          <Row label="Course"     value={course?.name ?? '—'} />
+          {form.marks     && <Row label="Marks"      value={form.marks} />}
+          {form.grade     && <Row label="Grade"      value={form.grade} />}
+          {form.issueDate && <Row label="Issue Date" value={new Date(form.issueDate + 'T00:00:00').toLocaleDateString('en-IN')} />}
           <div className="border-t border-gray-200 pt-2 flex items-center justify-between">
-            <span className="font-semibold text-gray-700">Total</span>
-            <span className="text-sm font-semibold text-primary-900">As communicated by our team</span>
+            <span className="font-semibold text-gray-700">Certificate Fee</span>
+            <span className="text-sm font-semibold text-primary-900">{displayAmount}</span>
           </div>
         </div>
         {error && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>}
@@ -161,6 +179,22 @@ function SingleFlow({ onBack, onCreated }) {
           <label className="label">Grade</label>
           <input type="text" value={form.grade} placeholder="e.g. A+"
             onChange={e => setForm(f => ({ ...f, grade: e.target.value }))} className="input" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="label">Issue Date</label>
+          <input type="date" value={form.issueDate}
+            onChange={e => setForm(f => ({ ...f, issueDate: e.target.value }))}
+            className="input" />
+          <p className="text-[11px] text-gray-400 mt-1">Date to appear on the physical certificate.</p>
+        </div>
+        <div>
+          <label className="label">Certificate Fee (₹)</label>
+          <input type="number" min="1" step="0.01" inputMode="decimal"
+            value={form.amount} placeholder="e.g. 250"
+            onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} className="input" />
+          <p className="text-[11px] text-gray-400 mt-1">Leave blank if told separately.</p>
         </div>
       </div>
       {error && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>}

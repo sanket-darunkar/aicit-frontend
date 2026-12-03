@@ -187,9 +187,10 @@ export default function AdminCertificateDetailPage() {
         <DetailRow label="Student" value={cert.studentName} />
         <DetailRow label="Course" value={cert.courseName} />
         <DetailRow label="Institute" value={cert.instituteName} />
-        <DetailRow label="Marks" value={cert.marks} />
-        <DetailRow label="Grade" value={cert.grade} />
+        <DetailRow label="Marks"      value={cert.marks} />
+        <DetailRow label="Grade"      value={cert.grade} />
         <DetailRow label="Issue Date" value={cert.issueDate} />
+        <DetailRow label="Cert. Fee"  value={cert.amount ? `₹${Number(cert.amount).toLocaleString('en-IN')}` : null} />
         <DetailRow label="Status" value={<StatusBadge status={st} />} />
         {cert.rejectionReason && <DetailRow label="Rejection Reason" value={cert.rejectionReason} />}
         {cert.revokeReason && <DetailRow label="Revoke Reason" value={cert.revokeReason} />}
