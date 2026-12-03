@@ -50,13 +50,9 @@ export const listCertificates = ({ page = 0, size = 20, status = '' } = {}) => {
 export const requestCertificate = (data) =>
   instituteApi.post('/api/institute/certificates/request', data);
 
-/** Download a single issued certificate PDF. Returns a Blob. */
+/** @deprecated Backend endpoint removed. Kept for CertificatePreview component compatibility. */
 export const downloadCertificatePdf = (id) =>
   instituteApi.get(`/api/institute/certificates/${id}/download`, { responseType: 'blob' });
-
-/** Fetch the certificate preview image (PNG rendered from the same PDF). Returns a Blob. */
-export const fetchCertificatePreviewImage = (id) =>
-  instituteApi.get(`/api/institute/certificates/${id}/preview`, { responseType: 'blob' });
 
 // ── Batch Certificate Flow (NEW) ──────────────────────────────
 // Pricing is server-authoritative (₹250/cert). Never trust client amount.
@@ -112,7 +108,3 @@ export const listBatches = ({ page = 0, size = 20, paymentStatus = '' } = {}) =>
 /** Get a single batch WITH its certificates. */
 export const getBatch = (id) =>
   instituteApi.get(`/api/institute/batches/${id}`);
-
-/** Download issued certificate PDFs for a batch as a ZIP. Returns a Blob (or 204). */
-export const downloadBatchZip = (id) =>
-  instituteApi.get(`/api/institute/batches/${id}/download`, { responseType: 'blob' });

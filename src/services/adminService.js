@@ -105,6 +105,9 @@ export const downloadAdminCertificatePdf = (id) =>
 export const fetchAdminCertificatePreviewImage = (id) =>
   adminApi.get(`/api/admin/certificates/${id}/preview`, { responseType: 'blob' });
 
+export const regenerateCertificatePdf = (id) =>
+  adminApi.post(`/api/admin/certificates/${id}/regenerate`);
+
 // ── Courses ───────────────────────────────────────────────────
 export const listCourses = () =>
   adminApi.get('/api/admin/courses');

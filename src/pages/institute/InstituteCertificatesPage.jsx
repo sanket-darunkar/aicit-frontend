@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { listCertificates, downloadCertificatePdf } from '../../services/instituteService.js';
-import CertificatePreview from '../../components/certificates/CertificatePreview.jsx';
+import { listCertificates } from '../../services/instituteService.js';
 import {
   PageHeader, Toolbar, FilterPills, DataTable,
   Pagination, StatusBadge, ErrorBanner,
@@ -22,7 +21,6 @@ export default function InstituteCertificatesPage() {
   const [page,        setPage]      = useState(0);
   const [loading,     setLoading]   = useState(false);
   const [error,       setError]     = useState(null);
-  const [preview,     setPreview]   = useState(null);  // cert being previewed
   const navigate = useNavigate();
 
   const load = useCallback(async () => {
@@ -36,17 +34,6 @@ export default function InstituteCertificatesPage() {
   }, [page, statusFilter]);
 
   useEffect(() => { load(); }, [load]);
-
-  const handleDownload = async (id, certNumber) => {
-    try {
-      const blob = await downloadCertificatePdf(id);
-      if (!blob || blob.size === 0) { alert('PDF not available yet.'); return; }
-      const url = URL.createObjectURL(blob);
-      const a   = document.createElement('a');
-      a.href = url; a.download = `${certNumber}.pdf`; a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) { alert('Download failed: ' + err.message); }
-  };
 
   const columns = [
     {
@@ -65,13 +52,10 @@ export default function InstituteCertificatesPage() {
       key: 'actions', header: 'Actions', align: 'right',
       render: (c) => (
         c.status === 'ISSUED' ? (
-          <div className="flex gap-2.5 flex-wrap justify-end items-center">
-            <button onClick={() => setPreview(c)}
-              className="text-xs font-semibold text-primary-700 hover:underline">👁 Preview</button>
-            <button onClick={() => handleDownload(c.id, c.certificateNumber)}
-              className="text-xs font-semibold text-gray-500 hover:underline">
-              {c.certificateType === 'TYPING' ? '⬇ Typing Certificate' : '⬇ AICIT Certificate'}
-            </button>
+          <div className="flex flex-col gap-1 items-end">
+            <a href={`/verify/${c.certificateNumber}`} target="_blank" rel="noopener noreferrer"
+              className="text-xs font-semibold text-trust-600 hover:underline">Verify Online</a>
+            <span className="text-xs text-gray-500 italic">Physical certificate will be issued by AICIT</span>
           </div>
         ) : <span className="text-gray-300 text-xs">—</span>
       ),
@@ -87,6 +71,14 @@ export default function InstituteCertificatesPage() {
             + Apply for Certificate
           </button>
         } />
+
+      <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 flex items-start gap-3">
+        <span className="text-blue-500 mt-0.5 flex-shrink-0">ℹ️</span>
+        <p className="text-sm text-blue-800">
+          Your certificate application has been successfully recorded. The physical certificate will be issued by AICIT.
+          Each certificate can be verified online using its certificate number.
+        </p>
+      </div>
 
       <Toolbar>
         <div className="flex-1 min-w-0">
@@ -113,18 +105,6 @@ export default function InstituteCertificatesPage() {
       <Pagination page={page} totalPages={pagination.totalPages}
         pageSize={20} totalElements={pagination.totalElements}
         onChange={setPage} />
-
-      {preview && (
-        <CertificatePreview
-          cert={preview}
-          scope="institute"
-          onClose={() => setPreview(null)}
-          serverPdf={{
-            label: 'Official PDF',
-            onDownload: () => handleDownload(preview.id, preview.certificateNumber),
-          }}
-        />
-      )}
     </div>
   );
 }

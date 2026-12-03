@@ -52,7 +52,7 @@ const FEATURES = [
     color: 'bg-purple-100 text-purple-700',
     border: 'border-purple-100',
     titleKey: 'Digital Certificate Platform',
-    descKey:  'Institutes manage students, request certificates and download PDFs through our secure online portal — no paperwork needed.',
+    descKey:  'Institutes manage students and request certificates through our secure online portal. Physical certificates are issued by AICIT after verification.',
     link: '/register-institute',
   },
 ];

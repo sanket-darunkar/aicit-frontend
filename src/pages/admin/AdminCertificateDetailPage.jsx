@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   getAdminCertificate, approveCertificate, rejectCertificate,
-  revokeCertificate, downloadAdminCertificatePdf,
+  revokeCertificate, downloadAdminCertificatePdf, regenerateCertificatePdf,
 } from '../../services/adminService.js';
 import CertificatePreview from '../../components/certificates/CertificatePreview.jsx';
 import {
@@ -35,7 +35,7 @@ function ActionModalBody({ type, cert, onConfirm, onClose, busy }) {
   };
 
   const meta = {
-    approve: { title: 'Approve Certificate', msg: `Approve and issue the certificate for ${cert.studentName}? A PDF will be generated automatically.`, btn: 'Approve & Issue', cls: 'bg-trust-600 hover:bg-trust-700' },
+    approve: { title: 'Approve Certificate', msg: `Approve and issue the certificate for ${cert.studentName}? The certificate record will be created immediately. The printable PDF can be generated separately using the Regenerate PDF option.`, btn: 'Approve & Issue', cls: 'bg-trust-600 hover:bg-trust-700' },
     reject:  { title: 'Reject Certificate Request', msg: `Reject the certificate request for ${cert.studentName}?`, btn: 'Reject', cls: 'bg-red-600 hover:bg-red-700' },
     revoke:  { title: 'Revoke Certificate', msg: `Revoke certificate ${cert.certificateNumber}? It will show as REVOKED on public verification.`, btn: 'Revoke', cls: 'bg-orange-600 hover:bg-orange-700' },
   }[type];
@@ -125,6 +125,13 @@ export default function AdminCertificateDetailPage() {
     } catch (err) { alert('Download failed: ' + err.message); }
   };
 
+  const handleRegenerate = async () => {
+    setAL(true); setError(null);
+    try { await regenerateCertificatePdf(id); await load(); }
+    catch (err) { setError(err.message); }
+    finally { setAL(false); }
+  };
+
   if (loading) return <LoadingState label="Loading certificate…" />;
   if (error && !cert) return <ErrorState message={error} onRetry={load} backTo="/admin/certificates" backLabel="Back to Certificates" />;
   if (!cert) return null;
@@ -162,6 +169,10 @@ export default function AdminCertificateDetailPage() {
             className="px-4 py-2.5 bg-primary-700 hover:bg-primary-800 text-white text-sm font-semibold rounded-xl transition-colors">
             {cert.certificateType === 'TYPING' ? 'Download Typing Certificate' : 'Download AICIT Certificate'}
           </button>
+          <button onClick={handleRegenerate} disabled={actionLoading}
+            className="px-4 py-2.5 bg-gray-600 hover:bg-gray-700 text-white text-sm font-semibold rounded-xl disabled:opacity-50 transition-colors">
+            {cert.hasPdf ? 'Re-generate PDF' : 'Generate PDF'}
+          </button>
           <button disabled={actionLoading} onClick={() => setModal('revoke')}
             className="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold rounded-xl disabled:opacity-50 transition-colors">
             Revoke
@@ -184,7 +195,7 @@ export default function AdminCertificateDetailPage() {
         {cert.revokeReason && <DetailRow label="Revoke Reason" value={cert.revokeReason} />}
         <DetailRow label="Requested On" value={cert.createdAt ? new Date(cert.createdAt).toLocaleDateString('en-IN') : null} />
         {cert.reviewedAt && <DetailRow label="Reviewed On" value={new Date(cert.reviewedAt).toLocaleDateString('en-IN')} />}
-        <DetailRow label="Has PDF" value={cert.hasPdf ? 'Yes' : 'No'} />
+        <DetailRow label="PDF Ready" value={cert.hasPdf ? '✓ Ready for download' : 'Not yet generated — use Regenerate PDF'} />
       </DetailCard>
 
       {modal && (

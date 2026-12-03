@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { listBatches, getBatch, downloadBatchZip } from '../../services/instituteService.js';
+import { listBatches, getBatch } from '../../services/instituteService.js';
 import NewBatchModal from '../../components/institute/NewBatchModal.jsx';
 import BatchPaymentPanel from '../../components/institute/BatchPaymentPanel.jsx';
 import {
@@ -49,22 +49,7 @@ export default function InstituteBatchesPage() {
     } finally { setBusyId(null); }
   };
 
-  const handleDownloadZip = async (batchRow) => {
-    setBusyId(batchRow.id);
-    try {
-      const blob = await downloadBatchZip(batchRow.id);
-      if (!blob || blob.size === 0) { alert('No issued certificates to download yet.'); return; }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = `${batchRow.batchCode}.zip`; a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      alert('Download failed: ' + err.message);
-    } finally { setBusyId(null); }
-  };
-
-  const canPay      = (b) => b.paymentStatus === 'PENDING' || b.paymentStatus === 'REJECTED';
-  const canDownload = (b) => ['GENERATED', 'COMPLETED'].includes(b.batchStatus);
+  const canPay = (b) => b.paymentStatus === 'PENDING' || b.paymentStatus === 'REJECTED';
 
   const columns = [
     {
@@ -91,11 +76,8 @@ export default function InstituteBatchesPage() {
               {b.paymentStatus === 'REJECTED' ? 'Re-pay' : 'Pay now'}
             </button>
           )}
-          {canDownload(b) && (
-            <button onClick={() => handleDownloadZip(b)} disabled={busyId === b.id}
-              className="text-xs font-semibold text-trust-700 hover:underline disabled:opacity-50">
-              ⬇ Download ZIP
-            </button>
+          {(b.batchStatus === 'COMPLETED' || b.batchStatus === 'GENERATED') && (
+            <span className="text-xs text-trust-700 font-medium">✓ Certificates issued</span>
           )}
           {b.paymentStatus === 'REJECTED' && b.paymentRejectionReason && (
             <span className="text-xs text-red-500 cursor-help" title={b.paymentRejectionReason}>ⓘ</span>
@@ -108,7 +90,7 @@ export default function InstituteBatchesPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Certificate Batches" icon="🧾"
-        subtitle={`${pagination.totalElements} total · amount as communicated by our team`}
+        subtitle={`${pagination.totalElements} total · Physical certificates will be issued by AICIT after processing`}
         actions={<button onClick={() => setShowNew(true)} className="btn-primary text-sm">+ New Application</button>} />
 
       <Toolbar>

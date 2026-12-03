@@ -22,7 +22,7 @@ const ACTIONS = [
   { label: 'Apply for Certificate', to: '/institute/batches',      icon: '🧾', desc: 'Single or bulk — amount as communicated', accent: 'hover:border-primary-300 hover:bg-primary-50' },
   { label: 'Add Student',           to: '/institute/students/new', icon: '➕', desc: 'Enroll a new student', accent: 'hover:border-trust-300 hover:bg-trust-50' },
   { label: 'View Students',         to: '/institute/students',     icon: '🎓', desc: 'Browse & manage students', accent: 'hover:border-blue-300 hover:bg-blue-50' },
-  { label: 'Certificates',          to: '/institute/certificates', icon: '📜', desc: 'View & download issued', accent: 'hover:border-purple-300 hover:bg-purple-50' },
+  { label: 'Certificates',          to: '/institute/certificates', icon: '📜', desc: 'View issued certificate records', accent: 'hover:border-purple-300 hover:bg-purple-50' },
 ];
 
 export default function InstituteDashboardPage() {
@@ -160,7 +160,7 @@ export default function InstituteDashboardPage() {
         <p className="text-sm text-blue-800 leading-relaxed">
           <strong>Getting started:</strong> Add your students, then apply for certificates
           (single or bulk). Our team will communicate the payable amount to you. Pay via UPI, submit the UTR reference — AICIT verifies
-          the payment, generates the certificates, and notifies you when the batch is ready to download.
+          the payment, generates the certificates, and notifies you when they are ready. The physical certificate will be issued by AICIT.
         </p>
       </div>
     </div>

@@ -42,7 +42,7 @@ const STEPS = [
   {
     num: '04',
     titleKey: 'howItWorks.step4',
-    desc: 'Submit certificate requests for completed students. After admin review, download the official AICIT PDF certificate instantly.',
+    desc: 'Submit certificate requests for completed students. After admin review and payment verification, the certificate is issued and can be verified online instantly.',
     icon: (
       <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
         <path strokeLinecap="round" strokeLinejoin="round"
