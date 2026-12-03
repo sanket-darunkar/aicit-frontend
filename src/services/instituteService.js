@@ -87,6 +87,17 @@ export const createBulkBatch = (file) => {
 export const downloadBatchTemplate = () =>
   instituteApi.get('/api/institute/batches/template', { responseType: 'blob' });
 
+// ── Bulk Certificate Entry (table UI, JSON rows) ───────────────
+// rows = [{ studentId: '26-001', course: 'Typing', marks: '90', grade: 'A' }]
+
+/** Validate bulk-entry rows without creating anything. Returns CsvValidationResponse. */
+export const validateBulkRows = (rows) =>
+  instituteApi.post('/api/institute/batches/bulk/rows/validate', { rows });
+
+/** Create a batch from table rows. Returns { createdCount, skippedRows, batch }. */
+export const createBulkRows = (rows) =>
+  instituteApi.post('/api/institute/batches/bulk/rows', { rows });
+
 /** Submit the UPI UTR/reference number and the paid amount for a batch after payment. */
 export const submitBatchUtr = (batchId, { utrNumber, amountPaid }) =>
   instituteApi.post(`/api/institute/batches/${batchId}/utr`, { utrNumber, amountPaid });

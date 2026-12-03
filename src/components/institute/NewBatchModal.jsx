@@ -2,20 +2,18 @@ import React, { useState, useEffect } from 'react';
 import {
   listStudents,
   createSingleBatch,
-  validateBulkCsv,
-  createBulkBatch,
-  downloadBatchTemplate,
 } from '../../services/instituteService.js';
 import { searchPublicCourses } from '../../services/publicService.js';
 import BatchPaymentPanel from './BatchPaymentPanel.jsx';
 import CourseFinder from '../common/CourseFinder.jsx';
+import BulkEntryFlow from './BulkEntryFlow.jsx';
 
 /**
  * NewBatchModal — drives both the SINGLE and BULK certificate flows.
  * Steps:
  *   mode  → choose single | bulk
  *   single:  form → preview → payment
- *   bulk:    upload → validate/preview → payment
+ *   bulk:    table entry (or paste from Excel) → summary → payment
  * Props: onClose(), onComplete() — called after a batch is created & UTR submitted.
  */
 export default function NewBatchModal({ onClose, onComplete }) {
@@ -23,8 +21,9 @@ export default function NewBatchModal({ onClose, onComplete }) {
   const [batch, setBatch] = useState(null);      // created BatchResponse → shows payment
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4">
-      <div className="bg-white rounded-3xl shadow-hero max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-2 sm:px-4">
+      <div className={`bg-white rounded-3xl shadow-hero max-h-[92vh] overflow-y-auto transition-all
+                       ${mode === 'bulk' ? 'max-w-5xl w-full' : 'max-w-2xl w-full'}`}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 sticky top-0 bg-white rounded-t-3xl z-10">
           <h3 className="text-lg font-heading font-bold text-primary-900">
             {batch ? 'Payment' : 'New Certificate Application'}
@@ -48,7 +47,7 @@ export default function NewBatchModal({ onClose, onComplete }) {
           ) : mode === 'single' ? (
             <SingleFlow onBack={() => setMode(null)} onCreated={setBatch} />
           ) : (
-            <BulkFlow onBack={() => setMode(null)} onCreated={setBatch} />
+            <BulkEntryFlow onBack={() => setMode(null)} onCreated={setBatch} />
           )}
         </div>
       </div>
@@ -68,9 +67,9 @@ function ModeChooser({ onPick }) {
       </button>
       <button onClick={() => onPick('bulk')}
         className="card-flat text-left p-5 hover:shadow-card-hover transition-shadow border border-gray-100 rounded-2xl">
-        <div className="text-2xl mb-2">📑</div>
-        <div className="font-heading font-bold text-primary-900">Bulk upload (CSV)</div>
-        <p className="text-sm text-gray-500 mt-1">Apply for many students at once via a CSV file.</p>
+        <div className="text-2xl mb-2">📝</div>
+        <div className="font-heading font-bold text-primary-900">Bulk Certificate Entry</div>
+        <p className="text-sm text-gray-500 mt-1">Enter multiple students at once using a simple form — or paste rows straight from Excel.</p>
       </button>
     </div>
   );
@@ -173,162 +172,12 @@ function SingleFlow({ onBack, onCreated }) {
   );
 }
 
-// ── Bulk flow ─────────────────────────────────────────────────
-function BulkFlow({ onBack, onCreated }) {
-  const [file, setFile]           = useState(null);
-  const [validation, setValid]    = useState(null);  // CsvValidationResponse
-  const [loading, setLoading]     = useState(false);
-  const [creating, setCreating]   = useState(false);
-  const [error, setError]         = useState(null);
-
-  const handleTemplate = async () => {
-    try {
-      const blob = await downloadBatchTemplate();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'aicit-bulk-template.csv'; a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) { setError('Template download failed: ' + err.message); }
-  };
-
-  const handleValidate = async () => {
-    if (!file) { setError('Choose a CSV file first.'); return; }
-    setLoading(true); setError(null); setValid(null);
-    try {
-      const res = await validateBulkCsv(file);
-      setValid(res.data);
-    } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
-  };
-
-  const handleCreate = async () => {
-    setCreating(true); setError(null);
-    try {
-      const res = await createBulkBatch(file);
-      onCreated(res.data);
-    } catch (err) { setError(err.message); setCreating(false); }
-  };
-
-  return (
-    <div className="space-y-5">
-      <div className="rounded-xl border border-dashed border-gray-300 p-5 text-center">
-        <input id="bulk-csv" type="file" accept=".csv,text/csv"
-          onChange={e => { setFile(e.target.files?.[0] ?? null); setValid(null); }}
-          className="hidden" />
-        <label htmlFor="bulk-csv" className="cursor-pointer">
-          <div className="text-2xl mb-2">📄</div>
-          <div className="text-sm font-semibold text-primary-800">
-            {file ? file.name : 'Click to choose a CSV file'}
-          </div>
-          <p className="text-xs text-gray-400 mt-1">Columns: studentId, courseCode, marks, grade</p>
-        </label>
-        <div className="mt-3">
-          <button type="button" onClick={handleTemplate} className="text-xs text-primary-600 hover:underline font-semibold">
-            ⬇ Download CSV template
-          </button>
-        </div>
-      </div>
-
-      {error && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>}
-
-      {!validation ? (
-        <div className="flex gap-3 justify-between">
-          <button onClick={onBack} className="btn-ghost text-sm">← Back</button>
-          <button onClick={handleValidate} disabled={!file || loading} className="btn-primary text-sm disabled:opacity-50">
-            {loading ? 'Validating…' : 'Validate CSV'}
-          </button>
-        </div>
-      ) : (
-        <>
-          {/* Summary */}
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <Stat label="Total rows" value={validation.totalRows} />
-            <Stat label="Valid" value={validation.validCount} tone="green" />
-            <Stat label="Invalid" value={validation.invalidCount} tone={validation.invalidCount ? 'red' : 'gray'} />
-          </div>
-
-          {/* Valid rows preview */}
-          {validation.validRows?.length > 0 && (
-            <div className="rounded-xl border border-gray-100 overflow-hidden">
-              <div className="px-4 py-2 bg-gray-50 text-xs font-semibold text-gray-500 uppercase">Valid students</div>
-              <div className="max-h-48 overflow-y-auto">
-                <table className="w-full text-sm">
-                  <tbody className="divide-y divide-gray-50">
-                    {validation.validRows.map(r => (
-                      <tr key={r.rowNumber}>
-                        <td className="px-4 py-2 text-gray-800">{r.studentName}</td>
-                        <td className="px-4 py-2 text-gray-500">{r.courseName}</td>
-                        <td className="px-4 py-2 text-gray-400 text-xs">{r.marks || ''} {r.grade ? `· ${r.grade}` : ''}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* Invalid rows */}
-          {validation.invalidRows?.length > 0 && (
-            <div className="rounded-xl border border-red-100 bg-red-50/40 overflow-hidden">
-              <div className="px-4 py-2 bg-red-50 text-xs font-semibold text-red-600 uppercase">Rows with errors (skipped)</div>
-              <div className="max-h-40 overflow-y-auto">
-                <table className="w-full text-sm">
-                  <tbody className="divide-y divide-red-50">
-                    {validation.invalidRows.map(r => (
-                      <tr key={r.rowNumber}>
-                        <td className="px-4 py-2 text-gray-600 whitespace-nowrap">Row {r.rowNumber}</td>
-                        <td className="px-4 py-2 text-gray-500 text-xs">{r.studentCode} / {r.courseCode}</td>
-                        <td className="px-4 py-2 text-red-600 text-xs">{(r.errors || []).join('; ')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* Total */}
-          <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 flex items-center justify-between">
-            <span className="text-sm text-gray-600">
-              {validation.validCount} certificate{validation.validCount === 1 ? '' : 's'}
-            </span>
-            <span className="text-sm font-semibold text-primary-900">As communicated by our team</span>
-          </div>
-
-          <div className="flex gap-3 justify-between">
-            <button onClick={() => setValid(null)} className="btn-ghost text-sm">← Re-upload</button>
-            <button onClick={handleCreate} disabled={creating || validation.validCount === 0}
-              className="btn-primary text-sm disabled:opacity-50">
-              {creating ? 'Creating…' : 'Create batch & proceed to payment'}
-            </button>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 // ── Small helpers ─────────────────────────────────────────────
 function Row({ label, value }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-gray-500">{label}</span>
       <span className="font-medium text-gray-800 text-right">{value}</span>
-    </div>
-  );
-}
-
-function Stat({ label, value, tone = 'blue' }) {
-  const tones = {
-    blue:  'text-primary-900',
-    green: 'text-trust-700',
-    red:   'text-red-600',
-    gray:  'text-gray-500',
-  };
-  return (
-    <div className="rounded-xl border border-gray-100 py-3">
-      <div className={`text-2xl font-bold ${tones[tone]}`}>{value}</div>
-      <div className="text-xs text-gray-500">{label}</div>
     </div>
   );
 }
