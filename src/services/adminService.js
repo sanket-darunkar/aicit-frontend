@@ -97,6 +97,32 @@ export const processBatch = (id) =>
 export const downloadAdminBatchZip = (id) =>
   adminApi.get(`/api/admin/batches/${id}/download`, { responseType: 'blob' });
 
+// ── Offline Certificate Preparation Kit & student photos ──────
+
+/** Download the offline preparation kit (Student_Details.xlsx + Student_Photos/) as a ZIP. */
+export const downloadBatchPreparationKit = (id) =>
+  adminApi.get(`/api/admin/batches/${id}/preparation-kit`, { responseType: 'blob' });
+
+/** One call: base64 JPEG thumbnails for every certificate in the batch that has a photo. */
+export const fetchBatchPhotoThumbnails = (id) =>
+  adminApi.get(`/api/admin/batches/${id}/photo-thumbnails`);
+
+/** Full-size student photo linked to a certificate (Blob, stored format). */
+export const fetchCertificateStudentPhoto = (id) =>
+  adminApi.get(`/api/admin/certificates/${id}/student-photo`, { responseType: 'blob' });
+
+/** 128px JPEG thumbnail of the student linked to a certificate (Blob). */
+export const fetchCertificateStudentPhotoThumbnail = (id) =>
+  adminApi.get(`/api/admin/certificates/${id}/student-photo/thumbnail`, { responseType: 'blob' });
+
+/** Full-size student photo by student id (Blob). */
+export const fetchAdminStudentPhoto = (studentId) =>
+  adminApi.get(`/api/admin/students/${studentId}/photo`, { responseType: 'blob' });
+
+/** 128px JPEG student photo thumbnail by student id (Blob). */
+export const fetchAdminStudentPhotoThumbnail = (studentId) =>
+  adminApi.get(`/api/admin/students/${studentId}/photo/thumbnail`, { responseType: 'blob' });
+
 // ── Certificate PDF download (blob via authed client) ─────────
 export const downloadAdminCertificatePdf = (id) =>
   adminApi.get(`/api/admin/certificates/${id}/download`, { responseType: 'blob' });

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { listAdminCertificates, approveCertificate, rejectCertificate, revokeCertificate, downloadAdminCertificatePdf } from '../../services/adminService.js';
+import { listAdminCertificates, approveCertificate, rejectCertificate, revokeCertificate, downloadAdminCertificatePdf, fetchCertificateStudentPhoto, fetchCertificateStudentPhotoThumbnail } from '../../services/adminService.js';
 import CertificatePreview from '../../components/certificates/CertificatePreview.jsx';
+import LazyPhotoThumb from '../../components/common/LazyPhotoThumb.jsx';
 import {
   PageHeader, Toolbar, FilterPills, SearchInput, DataTable, Pagination,
   StatusBadge, Modal, ErrorBanner,
@@ -164,20 +165,51 @@ export default function AdminCertificatesPage() {
     } catch (err) { alert('Download failed: ' + err.message); }
   };
 
+  const handleDownloadPhoto = async (cert, e) => {
+    e.stopPropagation();
+    try {
+      const blob = await fetchCertificateStudentPhoto(cert.id);
+      if (!blob || blob.size === 0) { alert('No photo on file for this student.'); return; }
+      const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+      const url = URL.createObjectURL(blob);
+      const a   = document.createElement('a');
+      a.href = url; a.download = `${cert.certificateNumber || cert.studentCode || cert.studentName}_photo.${ext}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) { alert('Photo download failed: ' + err.message); }
+  };
+
   const columns = [
     {
       key: 'certNumber', header: 'Cert Number', primary: true,
       render: (c) => (
-        <div className="min-w-0">
-          <span className="font-mono text-xs text-primary-800 font-semibold block truncate">{c.certificateNumber || '—'}</span>
-          <span className="text-[11px] text-gray-400 truncate block max-w-[160px]">{c.studentName}</span>
+        <div className="min-w-0 flex items-center gap-2.5">
+          <LazyPhotoThumb
+            enabled={!!c.hasPhoto}
+            alt={c.studentName}
+            cacheKey={`cert-photo-${c.id}`}
+            fetcher={() => fetchCertificateStudentPhotoThumbnail(c.id)} />
+          <div className="min-w-0">
+            <span className="font-mono text-xs text-primary-800 font-semibold block truncate">{c.certificateNumber || '—'}</span>
+            <span className="text-[11px] text-gray-400 truncate block max-w-[160px]">{c.studentName}</span>
+            {c.studentCode && (
+              <span className="text-[10px] text-gray-400 font-mono block truncate">{c.studentCode}</span>
+            )}
+          </div>
         </div>
       ),
     },
     { key: 'course', header: 'Course', hideOnMobile: true,
       render: (c) => <span className="text-gray-600 block max-w-[150px] truncate">{c.courseName}</span> },
-    { key: 'institute', header: 'Institute', hideOnMobile: true,
-      render: (c) => <span className="text-gray-600 block max-w-[120px] truncate">{c.instituteName}</span> },
+    { key: 'institute', header: 'Institute / Centre', hideOnMobile: true,
+      render: (c) => (
+        <div className="min-w-0">
+          <span className="text-gray-600 block max-w-[120px] truncate">{c.instituteName}</span>
+          {c.instituteCode && <span className="font-mono text-[10px] text-gray-400 block">{c.instituteCode}</span>}
+        </div>
+      ) },
+    { key: 'marks', header: 'Marks', hideOnMobile: true,
+      render: (c) => <span className="text-gray-600 text-xs">{c.marks || '—'}</span> },
     { key: 'status', header: 'Status', render: (c) => <StatusBadge status={c.status} /> },
     {
       key: 'actions', header: 'Actions', align: 'right',
@@ -203,6 +235,11 @@ export default function AdminCertificatesPage() {
                 className="text-xs text-red-500 hover:underline font-semibold">Revoke</button>
             </>
           )}
+          <button onClick={(e) => handleDownloadPhoto(c, e)} disabled={!c.hasPhoto}
+            title={c.hasPhoto ? 'Download the student photo used for certificate preparation' : 'No photo on file'}
+            className={`text-xs hover:underline font-semibold ${c.hasPhoto ? 'text-gray-500' : 'text-gray-300 cursor-not-allowed'}`}>
+            📷 Photo
+          </button>
           <Link to={`/admin/certificates/${c.id}`}
             className="text-xs text-gray-500 hover:underline font-medium">Detail</Link>
         </div>

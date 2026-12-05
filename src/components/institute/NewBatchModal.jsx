@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   listStudents,
   createSingleBatch,
+  fetchStudentPhoto,
 } from '../../services/instituteService.js';
 import { searchPublicCourses } from '../../services/publicService.js';
 import BatchPaymentPanel from './BatchPaymentPanel.jsx';
@@ -92,12 +94,28 @@ function SingleFlow({ onBack, onCreated }) {
   const [step, setStep]         = useState('form');   // form | preview
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState(null);
+  const [photoUrl, setPhotoUrl] = useState(null);    // registration photo of the selected student
 
   useEffect(() => {
     listStudents({ size: 100 }).then(r => setStudents(r.data?.content ?? [])).catch(() => {});
   }, []);
 
   const student = students.find(s => String(s.id) === String(form.studentId));
+
+  // Reuse the passport photo uploaded at Add-Student registration —
+  // no duplicate upload, no duplicate storage.
+  useEffect(() => {
+    setPhotoUrl(null);
+    if (!student || !student.hasPhoto) return;
+    let cancelled = false;
+    fetchStudentPhoto(student.id)
+      .then((blob) => {
+        if (cancelled || !blob || blob.size === 0) return;
+        setPhotoUrl(URL.createObjectURL(blob));
+      })
+      .catch(() => { /* preview only — warning chip below if missing */ });
+    return () => { cancelled = true; };
+  }, [student]);
 
   const goPreview = (e) => {
     e.preventDefault();
@@ -132,6 +150,7 @@ function SingleFlow({ onBack, onCreated }) {
       <div className="space-y-5">
         <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-2 text-sm">
           <Row label="Student"    value={`${student?.fullName ?? '—'} (${student?.studentId ?? ''})`} />
+          <Row label="Photo"      value={student?.hasPhoto ? '✓ On file (reused from registration)' : '✗ Missing — update the student record'} />
           <Row label="Course"     value={course?.name ?? '—'} />
           {form.marks     && <Row label="Marks"      value={form.marks} />}
           {form.grade     && <Row label="Grade"      value={form.grade} />}
@@ -162,6 +181,44 @@ function SingleFlow({ onBack, onCreated }) {
           {students.map(s => <option key={s.id} value={s.id}>{s.fullName} ({s.studentId})</option>)}
         </select>
       </div>
+
+      {/* Registration photo — reused for this application, never re-uploaded */}
+      {student && (
+        <div className={`flex items-center gap-3 rounded-xl border p-3
+          ${student.hasPhoto ? 'border-gray-100 bg-gray-50' : 'border-amber-200 bg-amber-50'}`}>
+          {photoUrl ? (
+            <img src={photoUrl} alt={student.fullName}
+              className="w-14 h-[74px] object-cover rounded-lg border border-gray-200 bg-white flex-shrink-0" />
+          ) : (
+            <div className="w-14 h-[74px] rounded-lg border border-dashed border-amber-300 bg-white flex flex-col items-center justify-center text-amber-400 flex-shrink-0">
+              <span className="text-lg">📷</span>
+              <span className="text-[8px] font-semibold text-center leading-tight">NO PHOTO</span>
+            </div>
+          )}
+          <div className="text-xs">
+            {student.hasPhoto ? (
+              <p className="text-gray-600">
+                ✓ Passport photo from the student record will be used for certificate preparation
+                — nothing to upload again.
+              </p>
+            ) : (
+              <>
+                <p className="text-amber-800 font-semibold">
+                  This student has no passport photo on file.
+                </p>
+                <p className="text-amber-700 mt-0.5">
+                  AICIT needs the photo to prepare the physical certificate. Please add it to the
+                  student record before submitting.
+                </p>
+                <Link to={`/institute/students/${student.id}/edit`}
+                  className="inline-block mt-1.5 px-3 py-1.5 text-[11px] font-semibold text-amber-900 border border-amber-300 bg-white hover:bg-amber-100 rounded-lg">
+                  → Update student photo
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       <CourseFinder
         label="Course"
         required

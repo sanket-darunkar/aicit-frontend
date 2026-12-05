@@ -5,10 +5,12 @@ import {
   revokeCertificate, downloadAdminCertificatePdf, regenerateCertificatePdf,
 } from '../../services/adminService.js';
 import CertificatePreview from '../../components/certificates/CertificatePreview.jsx';
+import useCertificatePhoto from '../../components/certificates/useCertificatePhoto.js';
 import {
   PageHeader, DetailCard, DetailRow, StatusBadge, Modal,
   LoadingState, ErrorState, ErrorBanner,
 } from '../../components/ui/index.js';
+import { fetchCertificateStudentPhoto } from '../../services/adminService.js';
 
 const CERT_FORMAT = /^AICIT-\d{4}-\d{6}$/;
 
@@ -98,6 +100,13 @@ export default function AdminCertificateDetailPage() {
   const [modal, setModal]     = useState(null);
   const [preview, setPreview] = useState(false);
 
+  // Student registration photo — reused for offline certificate preparation.
+  const photoUrl = useCertificatePhoto({
+    studentId: cert?.studentId,
+    hasPhoto: !!cert?.hasPhoto,
+    scope: 'admin',
+  });
+
   const load = async () => {
     setLoading(true); setError(null);
     try { const res = await getAdminCertificate(id); setCert(res.data); }
@@ -130,6 +139,20 @@ export default function AdminCertificateDetailPage() {
     try { await regenerateCertificatePdf(id); await load(); }
     catch (err) { setError(err.message); }
     finally { setAL(false); }
+  };
+
+  const handleDownloadPhoto = async () => {
+    try {
+      const blob = await fetchCertificateStudentPhoto(id);
+      if (!blob || blob.size === 0) { alert('No photo on file for this student.'); return; }
+      const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+      const safeName = (cert.studentName || 'student').replace(/[^A-Za-z0-9]+/g, '_');
+      const ref = cert.certificateNumber || cert.studentCode || safeName;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${ref}_${safeName}.${ext}`; a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) { alert('Photo download failed: ' + err.message); }
   };
 
   if (loading) return <LoadingState label="Loading certificate…" />;
@@ -181,6 +204,37 @@ export default function AdminCertificateDetailPage() {
       </div>
 
       <ErrorBanner message={error} />
+
+      <DetailCard title="Student & Photo" icon="🎓">
+        <div className="flex gap-4">
+          {photoUrl ? (
+            <img src={photoUrl} alt={cert.studentName}
+              className="w-24 h-32 object-cover rounded-lg border border-gray-200 flex-shrink-0" />
+          ) : (
+            <div className="w-24 h-32 rounded-lg border border-red-200 bg-red-50 flex flex-col items-center justify-center text-red-400 flex-shrink-0">
+              <span className="text-2xl">📷</span>
+              <span className="text-[10px] font-semibold">NO PHOTO</span>
+            </div>
+          )}
+          <div className="flex-1 space-y-0.5">
+            <DetailRow label="Name" value={cert.studentName} />
+            <DetailRow label="Student ID" value={cert.studentCode} mono />
+            <DetailRow label="Mobile" value={cert.studentMobile} />
+            <DetailRow label="Date of Birth" value={cert.studentDob} />
+            <DetailRow label="Centre Code" value={cert.instituteCode} mono />
+            <DetailRow label="Photo on File"
+              value={cert.hasPhoto
+                ? <span className="text-green-600 font-semibold">✓ Available (reused from registration)</span>
+                : <span className="text-red-600 font-semibold">✗ Missing — the preparation kit will list this student in Missing_Photos.txt</span>} />
+            <div className="pt-2">
+              <button onClick={handleDownloadPhoto} disabled={!cert.hasPhoto}
+                className="px-3 py-1.5 text-xs font-semibold text-primary-700 border border-primary-200 hover:bg-primary-50 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed">
+                ⬇ Download Photo
+              </button>
+            </div>
+          </div>
+        </div>
+      </DetailCard>
 
       <DetailCard title="Certificate Details" icon="📜">
         <DetailRow label="Certificate Number" value={cert.certificateNumber} mono />

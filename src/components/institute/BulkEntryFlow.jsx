@@ -1,6 +1,7 @@
 import React, {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
+import { Link } from 'react-router-dom';
 import { listStudents, createBulkRows } from '../../services/instituteService.js';
 import { searchPublicCourses } from '../../services/publicService.js';
 
@@ -284,6 +285,16 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
   const readyRows = useMemo(
     () => filledRows.filter(r => Object.keys(r.errors).length === 0 && !r.serverError),
     [filledRows]
+  );
+
+  // Ready rows whose matched student record has no registration photo.
+  // Photos are reused from Add-Student — nothing is uploaded here, so a
+  // missing photo must be fixed on the student record before submission.
+  const missingPhotoStudents = useMemo(
+    () => readyRows
+      .map(r => r._student ?? matchStudent(students ?? [], r.code, r.name))
+      .filter(s => s && !s.hasPhoto),
+    [readyRows, students]
   );
 
   // Total = count × shared rate (server-authoritative; frontend is display-only)
@@ -692,6 +703,31 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
         </div>
       )}
 
+      {/* ── Missing photo warning ──────────────────────────── */}
+      {students !== null && missingPhotoStudents.length > 0 && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+          <div className="text-sm font-semibold text-amber-800 mb-1">
+            📷 {missingPhotoStudents.length} ready student{missingPhotoStudents.length > 1 ? 's have' : ' has'} no passport photo on file
+          </div>
+          <p className="text-xs text-amber-700 mb-2">
+            AICIT reuses the photo uploaded during Add Student registration to prepare the physical
+            certificate. Add the photo to the student record before submitting so no manual
+            matching is needed later.
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {missingPhotoStudents.slice(0, 30).map(s => (
+              <Link key={s.id} to={`/institute/students/${s.id}/edit`}
+                className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">
+                {s.fullName} ({s.studentId}) → update
+              </Link>
+            ))}
+            {missingPhotoStudents.length > 30 && (
+              <span className="text-xs text-amber-600 self-center">+{missingPhotoStudents.length - 30} more</span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* ── Table ──────────────────────────────────────────── */}
       <div
         className={`rounded-2xl border overflow-hidden ${
@@ -764,6 +800,9 @@ export default function BulkEntryFlow({ onBack, onCreated }) {
                         {student && (
                           <div className="text-[10px] text-trust-700 mt-0.5 truncate">
                             ✓ {student.fullName}
+                            {student.hasPhoto
+                              ? <span className="text-gray-400" title="Registration photo on file"> · 📷</span>
+                              : <span className="text-amber-600 font-semibold" title="No photo on file — update the student record"> · 📷 no photo</span>}
                           </div>
                         )}
                         {touched && r.errors.code && (

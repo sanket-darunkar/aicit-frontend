@@ -40,6 +40,10 @@ export const updateStudent = (id, data, photoFile = null) => {
 export const deleteStudent = (id) =>
   instituteApi.delete(`/api/institute/students/${id}`);
 
+/** Full-size student photo (Blob, stored format). 404 when the student has none. */
+export const fetchStudentPhoto = (id) =>
+  instituteApi.get(`/api/institute/students/${id}/photo`, { responseType: 'blob' });
+
 // ── Certificates ──────────────────────────────────────────────
 export const listCertificates = ({ page = 0, size = 20, status = '' } = {}) => {
   const params = new URLSearchParams({ page, size });
