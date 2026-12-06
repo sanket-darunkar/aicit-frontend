@@ -7,7 +7,28 @@ import {
 } from '../../services/instituteService.js';
 
 // ── Small pieces ──────────────────────────────────────────────
-function ProgressBar({ progress, threshold }) {
+/** Live countdown to the launch date; re-renders every minute. */
+function LaunchCountdown({ startsOn }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const launch = new Date(`${startsOn}T00:00:00`);
+  const ms = launch.getTime() - now;
+  if (ms <= 0) {
+    return <span className="text-xs font-bold text-trust-600">Launching today</span>;
+  }
+  const days = Math.ceil(ms / 86_400_000);
+  const label = days === 1 ? '1 day' : `${days} days`;
+  return (
+    <span className="text-xs font-bold text-gold-700">
+      Launches in {label}
+    </span>
+  );
+}
+
+function ProgressBar({ progress, threshold, muted = false }) {
   const pct = Math.min(100, Math.round(((progress ?? 0) / (threshold || 1)) * 100));
   return (
     <div>
@@ -22,9 +43,11 @@ function ProgressBar({ progress, threshold }) {
       <div className="h-2.5 rounded-full bg-surface-100 overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-700 ${
-            pct >= 100
-              ? 'bg-gradient-to-r from-emerald-500 to-trust-500'
-              : 'bg-gradient-to-r from-primary-500 to-primary-600'
+            muted
+              ? 'bg-gradient-to-r from-gold-400 to-gold-500'
+              : pct >= 100
+                ? 'bg-gradient-to-r from-emerald-500 to-trust-500'
+                : 'bg-gradient-to-r from-primary-500 to-primary-600'
           }`}
           style={{ width: `${pct}%` }}
           role="progressbar"
@@ -88,11 +111,15 @@ const METRIC_LABEL = {
 };
 
 function OfferCard({ view, onClaim }) {
-  const { offer, eligible, progress, claim, eligibilityRule, qualifyingBatchCode } = view;
+  const { offer, eligible, upcoming, progress, claim, eligibilityRule, qualifyingBatchCode } = view;
   const claimed = !!claim;
+  const launchLabel = offer.startsOn
+    ? new Date(offer.startsOn).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+    : null;
   return (
-    <article className="bg-white rounded-2xl shadow-card ring-1 ring-surface-200/60 overflow-hidden
-                        flex flex-col transition-shadow hover:shadow-lift">
+    <article className={`bg-white rounded-2xl shadow-card ring-1 overflow-hidden flex flex-col
+                        transition-shadow hover:shadow-lift
+                        ${upcoming ? 'ring-gold-300/70' : 'ring-surface-200/60'}`}>
       {offer.hasBanner && (
         <img src={offerBannerUrl(offer.id)} alt={offer.title}
           loading="lazy" className="w-full h-36 sm:h-44 object-cover" />
@@ -107,10 +134,22 @@ function OfferCard({ view, onClaim }) {
             {offer.tagline && <p className="text-sm text-gray-500 mt-1">{offer.tagline}</p>}
           </div>
           <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap
-            ${eligible ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-surface-100 text-gray-500'}`}>
-            {eligible ? '● Unlocked' : 'In progress'}
+            ${upcoming ? 'bg-gold-50 text-gold-700 ring-1 ring-gold-300'
+              : eligible ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+              : 'bg-surface-100 text-gray-500'}`}>
+            {upcoming ? '◷ Coming Soon' : eligible ? '● Unlocked' : 'In progress'}
           </span>
         </div>
+        {upcoming && offer.startsOn && (
+          <div className="rounded-xl bg-gradient-to-br from-gold-50 to-primary-50 p-3
+                          flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <p className="text-xs font-bold text-gold-800 uppercase tracking-wide">Launch date</p>
+              <p className="text-sm font-bold text-primary-900 mt-0.5">{launchLabel}</p>
+            </div>
+            <LaunchCountdown startsOn={offer.startsOn} />
+          </div>
+        )}
         {offer.rewardTitle && (
           <div className="rounded-xl bg-gradient-to-br from-primary-50 to-gold-50 p-3">
             <p className="text-xs font-bold text-primary-800 uppercase tracking-wide">Reward</p>
@@ -146,7 +185,13 @@ function OfferCard({ view, onClaim }) {
           )}
         </div>
         {progress != null && !eligible && !claimed && (
-          <ProgressBar progress={progress} threshold={offer.threshold} />
+          <ProgressBar progress={progress} threshold={offer.threshold} muted={upcoming} />
+        )}
+        {upcoming && (
+          <div className="rounded-xl border border-gold-200 bg-gold-50/50 px-3 py-2.5
+                          text-xs font-semibold text-gold-800 text-center" role="note">
+            Claims open automatically on {launchLabel} — reach the target to unlock instantly.
+          </div>
         )}
         {eligible && !claimed && (
           <button
@@ -277,13 +322,15 @@ export default function InstituteOffersPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
   const unlocked = views.filter((v) => v.eligible || v.claim).length;
+  const upcoming = views.filter((v) => v.upcoming).length;
+  const running = views.length - upcoming;
   return (
     <div className="space-y-6">
       <PageHeader
         title="Offers & Rewards" icon="🎁"
         subtitle={
           loading ? 'Loading your offers…'
-            : `${views.length} live program${views.length === 1 ? '' : 's'} · ${unlocked} unlocked`
+            : `${running} running · ${upcoming} coming soon · ${unlocked} unlocked`
         }
       />
       {error && <ErrorBanner message={error} onRetry={load} />}
