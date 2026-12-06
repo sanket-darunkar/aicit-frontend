@@ -39,6 +39,12 @@ const STYLES = {
   SUBMITTED:  ['bg-primary-50 text-primary-700 ring-primary-200', '#1d4ed8', 'Submitted'],
   PROCESSING: ['bg-amber-50 text-amber-700 ring-amber-200', '#f59e0b', 'Processing'],
   GENERATED:  ['bg-emerald-50 text-emerald-700 ring-emerald-200', '#059669', 'Generated'],
+
+  // Offers & rewards
+  FULFILLED: ['bg-emerald-50 text-emerald-700 ring-emerald-200', '#059669', 'Fulfilled'],
+  PAUSED:    ['bg-amber-50 text-amber-700 ring-amber-200',      '#f59e0b', 'Paused'],
+  ARCHIVED:  ['bg-gray-100 text-gray-500 ring-gray-200',         '#9ca3af', 'Archived'],
+  UNLOCKED:  ['bg-gold-50 text-gold-700 ring-gold-200',          '#d97706', 'Unlocked'],
 };
 
 const FALLBACK = ['bg-gray-100 text-gray-600 ring-gray-200', '#6b7280', null];

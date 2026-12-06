@@ -33,6 +33,8 @@ const AdminCertificateDetailPage  = React.lazy(() => import('./pages/admin/Admin
 const AdminCoursesPage            = React.lazy(() => import('./pages/admin/AdminCoursesPage.jsx'));
 const AdminStudentsPage           = React.lazy(() => import('./pages/admin/AdminStudentsPage.jsx'));
 const AdminAuditLogsPage          = React.lazy(() => import('./pages/admin/AdminAuditLogsPage.jsx'));
+const AdminOffersPage            = React.lazy(() => import('./pages/admin/AdminOffersPage.jsx'));
+const AdminOfferClaimsPage        = React.lazy(() => import('./pages/admin/AdminOfferClaimsPage.jsx'));
 
 // Institute pages
 const InstituteLoginPage          = React.lazy(() => import('./pages/institute/InstituteLoginPage.jsx'));
@@ -44,6 +46,7 @@ const InstituteStudentEditPage   = React.lazy(() => import('./pages/institute/In
 const InstituteCertificatesPage   = React.lazy(() => import('./pages/institute/InstituteCertificatesPage.jsx'));
 const InstituteBatchesPage        = React.lazy(() => import('./pages/institute/InstituteBatchesPage.jsx'));
 const InstituteProfilePage        = React.lazy(() => import('./pages/institute/InstituteProfilePage.jsx'));
+const InstituteOffersPage        = React.lazy(() => import('./pages/institute/InstituteOffersPage.jsx'));
 
 // ── Loading fallback ──────────────────────────────────────────
 function PageLoader() {
@@ -136,6 +139,10 @@ export default function App() {
               element={<AdminGuard><AdminCoursesPage /></AdminGuard>} />
             <Route path="/admin/audit-logs"
               element={<AdminGuard><AdminAuditLogsPage /></AdminGuard>} />
+            <Route path="/admin/offers"
+              element={<AdminGuard><AdminOffersPage /></AdminGuard>} />
+            <Route path="/admin/offer-claims"
+              element={<AdminGuard><AdminOfferClaimsPage /></AdminGuard>} />
 
             {/* ── Institute portal ─────────────────────────── */}
             <Route path="/institute/login" element={<InstituteLoginPage />} />
@@ -156,6 +163,8 @@ export default function App() {
               element={<InstituteGuard><InstituteCertificatesPage /></InstituteGuard>} />
             <Route path="/institute/profile"
               element={<InstituteGuard><InstituteProfilePage /></InstituteGuard>} />
+            <Route path="/institute/offers"
+              element={<InstituteGuard><InstituteOffersPage /></InstituteGuard>} />
 
             {/* ── 404 ─────────────────────────────────────── */}
             <Route path="*" element={<PublicLayout><PlaceholderPage title="Page Not Found" description="The page you're looking for doesn't exist." icon="404" /></PublicLayout>} />

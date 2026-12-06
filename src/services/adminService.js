@@ -2,7 +2,7 @@
  * AICIT Admin API service
  * All calls go through the JWT-authenticated adminApi client.
  */
-import { adminApi } from './api.js';
+import { adminApi, BASE_URL } from './api.js';
 
 // ── Auth ──────────────────────────────────────────────────────
 export const adminLogin = (email, password) =>
@@ -166,3 +166,47 @@ export const listAuditLogs = ({ page = 0, size = 50 } = {}) =>
 
 export const listAuditLogsByEntity = (entityType, entityId, { page = 0, size = 50 } = {}) =>
   adminApi.get(`/api/admin/audit-logs/entity/${entityType}/${entityId}?page=${page}&size=${size}`);
+
+// ── Offers & Rewards (admin) ─────────────────────────────────
+/** List all offers (all statuses) with claim counts. params: { page, size } */
+export const listOffers = ({ page = 0, size = 20 } = {}) =>
+  adminApi.get(`/api/admin/offers?page=${page}&size=${size}`);
+/** Full detail for one offer. */
+export const getOffer = (id) =>
+  adminApi.get(`/api/admin/offers/${id}`);
+/** Create a reward offer. Eligibility rules (metric, threshold, price, schedule) are data. */
+export const createOffer = (data) =>
+  adminApi.post('/api/admin/offers', data);
+/** Edit an offer (rules, schedule, reward, tiers). */
+export const updateOffer = (id, data) =>
+  adminApi.put(`/api/admin/offers/${id}`, data);
+/** Activate / pause / archive an offer. status: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'ARCHIVED' */
+export const setOfferStatus = (id, status) =>
+  adminApi.patch(`/api/admin/offers/${id}/status?status=${encodeURIComponent(status)}`);
+/** Upload an offer banner image (multipart, max 2 MB). */
+export const uploadOfferBanner = (id, file) => {
+  const form = new FormData();
+  form.append('banner', file);
+  return adminApi.post(`/api/admin/offers/${id}/banner`, form, {
+    headers: { 'Content-Type': undefined },
+  });
+};
+/** Remove an offer banner. */
+export const deleteOfferBanner = (id) =>
+  adminApi.delete(`/api/admin/offers/${id}/banner`);
+/** List reward claims. status: '' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'FULFILLED' */
+export const listOfferClaims = ({ status = '', page = 0, size = 20 } = {}) => {
+  const params = new URLSearchParams({ page, size });
+  if (status) params.set('status', status);
+  return adminApi.get(`/api/admin/offers/claims?${params}`);
+};
+export const approveOfferClaim = (id, note = '') =>
+  adminApi.post(`/api/admin/offers/claims/${id}/approve`, { note });
+export const rejectOfferClaim = (id, note) =>
+  adminApi.post(`/api/admin/offers/claims/${id}/reject`, { note });
+export const fulfilOfferClaim = (id, note = '') =>
+  adminApi.post(`/api/admin/offers/claims/${id}/fulfil`, { note });
+
+/** Public banner image URL for an offer (marketing content, no auth). */
+export const offerBannerUrl = (offerId) =>
+  `${BASE_URL}/api/public/offers/${offerId}/banner`;

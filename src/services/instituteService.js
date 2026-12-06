@@ -2,7 +2,7 @@
  * AICIT Institute API service
  * All calls go through the JWT-authenticated instituteApi client.
  */
-import { instituteApi } from './api.js';
+import { instituteApi, BASE_URL } from './api.js';
 
 // ── Auth ──────────────────────────────────────────────────────
 export const instituteLogin = (email, password) =>
@@ -112,3 +112,20 @@ export const listBatches = ({ page = 0, size = 20, paymentStatus = '' } = {}) =>
 /** Get a single batch WITH its certificates. */
 export const getBatch = (id) =>
   instituteApi.get(`/api/institute/batches/${id}`);
+
+// ── Offers & Rewards (institute) ──────────────────────────────
+/** Active offers with server-computed eligibility, progress and claim status. */
+export const listOffers = () =>
+  instituteApi.get('/api/institute/offers');
+/**
+ * Claim an unlocked reward. For tiered offers pass { tierLabel }; an
+ * optional { note } reaches the review team. Server re-validates eligibility.
+ */
+export const claimOffer = (offerId, { tierLabel, note } = {}) =>
+  instituteApi.post(`/api/institute/offers/${offerId}/claim`, { tierLabel, note });
+/** Own institute's reward claims (institute-scoped). */
+export const listMyOfferClaims = () =>
+  instituteApi.get('/api/institute/offers/claims');
+/** Public banner image URL for an offer (marketing content, no auth). */
+export const offerBannerUrl = (offerId) =>
+  `${BASE_URL}/api/public/offers/${offerId}/banner`;
