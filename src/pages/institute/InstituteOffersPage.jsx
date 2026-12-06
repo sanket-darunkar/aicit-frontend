@@ -184,8 +184,35 @@ function OfferCard({ view, onClaim }) {
             </p>
           )}
         </div>
-        {progress != null && !eligible && !claimed && (
-          <ProgressBar progress={progress} threshold={offer.threshold} muted={upcoming} />
+        {offer.metric === 'BATCH_SIZE' ? (
+          !eligible && !claimed && (
+            <div className={`rounded-xl border p-3 ${upcoming
+              ? 'border-gold-200 bg-gold-50/50' : 'border-surface-200 bg-surface-50'}`}>
+              <p className="text-xs font-bold text-primary-800 uppercase tracking-wide">
+                Single-order eligibility
+              </p>
+              <p className="text-sm font-semibold text-gray-800 mt-1">
+                Place a single order of {offer.threshold} certificates to unlock your
+                {offer.rewardType === 'FREE_WEBSITE'
+                  ? ' FREE institute website'
+                  : ` ${offer.rewardTitle ?? 'reward'}`}.
+              </p>
+              {progress != null && progress > 0 && (
+                <p className="text-xs text-gray-600 mt-1">
+                  Largest single order so far: <strong>{progress}</strong> certificate
+                  {progress === 1 ? '' : 's'} (in one batch).
+                </p>
+              )}
+              <p className="text-[11px] text-gray-400 mt-1.5">
+                Certificates are not combined across multiple applications or batches.
+                The order must be paid in full at the offer rate.
+              </p>
+            </div>
+          )
+        ) : (
+          progress != null && !eligible && !claimed && (
+            <ProgressBar progress={progress} threshold={offer.threshold} muted={upcoming} />
+          )
         )}
         {upcoming && (
           <div className="rounded-xl border border-gold-200 bg-gold-50/50 px-3 py-2.5
