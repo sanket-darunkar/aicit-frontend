@@ -93,7 +93,7 @@ function CertCard({ cert }) {
             <h3 className="text-sm font-heading font-bold text-primary-900 leading-snug">{cert.name}</h3>
             <p className="text-[11px] text-gray-400 font-medium mt-0.5">{cert.fullName}</p>
           </div>
-          <StatusBadge status={cert.status} />
+          {!cert.hideBadge && cert.status && <StatusBadge status={cert.status} />}
         </div>
         <p className="mt-1.5 text-xs text-gray-500 leading-relaxed">{cert.description}</p>
       </div>

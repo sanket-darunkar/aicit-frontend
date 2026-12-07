@@ -85,11 +85,11 @@ export const CERTIFICATIONS = [
     icon:        '🔒',
   },
   {
-    id:          'national_accreditation',
-    name:        'National Accreditation',
-    fullName:    'Industry & Government Accreditation',
-    description: 'Accredited through recognized national industry and government bodies.',
-    status:      CERT_STATUS.ACTIVE,
+    id:          'legal_compliance',
+    name:        'Legal Registration & Compliance',
+    fullName:    'Business Registration & Quality Standards',
+    description: 'Registered under applicable statutory frameworks and committed to maintaining professional training and certification standards.',
     icon:        '🏅',
+    hideBadge:   true,
   },
 ];
