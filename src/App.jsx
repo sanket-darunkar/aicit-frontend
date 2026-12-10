@@ -35,6 +35,7 @@ const AdminStudentsPage           = React.lazy(() => import('./pages/admin/Admin
 const AdminAuditLogsPage          = React.lazy(() => import('./pages/admin/AdminAuditLogsPage.jsx'));
 const AdminOffersPage            = React.lazy(() => import('./pages/admin/AdminOffersPage.jsx'));
 const AdminOfferClaimsPage        = React.lazy(() => import('./pages/admin/AdminOfferClaimsPage.jsx'));
+const AdminCareerPage             = React.lazy(() => import('./pages/admin/AdminCareerPage.jsx'));
 
 // Institute pages
 const InstituteLoginPage          = React.lazy(() => import('./pages/institute/InstituteLoginPage.jsx'));
@@ -47,6 +48,12 @@ const InstituteCertificatesPage   = React.lazy(() => import('./pages/institute/I
 const InstituteBatchesPage        = React.lazy(() => import('./pages/institute/InstituteBatchesPage.jsx'));
 const InstituteProfilePage        = React.lazy(() => import('./pages/institute/InstituteProfilePage.jsx'));
 const InstituteOffersPage        = React.lazy(() => import('./pages/institute/InstituteOffersPage.jsx'));
+const InstituteCareerPage        = React.lazy(() => import('./pages/institute/InstituteCareerPage.jsx'));
+// Public career pages
+const CareersPage                = React.lazy(() => import('./pages/CareersPage.jsx'));
+const JobDetailPage              = React.lazy(() => import('./pages/JobDetailPage.jsx'));
+const JobApplyPage               = React.lazy(() => import('./pages/JobApplyPage.jsx'));
+const ApplicationTrackPage       = React.lazy(() => import('./pages/ApplicationTrackPage.jsx'));
 
 // ── Loading fallback ──────────────────────────────────────────
 function PageLoader() {
@@ -118,6 +125,12 @@ export default function App() {
             <Route path="/privacy"  element={<PublicLayout><PlaceholderPage title="Privacy Policy"    description="Content pending legal review." icon="🔒" /></PublicLayout>} />
             <Route path="/certificate-policy" element={<PublicLayout><PlaceholderPage title="Certificate Policy" description="Under preparation." icon="📜" /></PublicLayout>} />
 
+            {/* ── Career Connect (public) ──────────────────── */}
+            <Route path="/careers"       element={<PublicLayout><CareersPage /></PublicLayout>} />
+            <Route path="/careers/:id"   element={<PublicLayout><JobDetailPage /></PublicLayout>} />
+            <Route path="/careers/:id/apply" element={<PublicLayout><JobApplyPage /></PublicLayout>} />
+            <Route path="/careers/track" element={<PublicLayout><ApplicationTrackPage /></PublicLayout>} />
+
             {/* ── Admin portal ────────────────────────────── */}
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
@@ -143,6 +156,8 @@ export default function App() {
               element={<AdminGuard><AdminOffersPage /></AdminGuard>} />
             <Route path="/admin/offer-claims"
               element={<AdminGuard><AdminOfferClaimsPage /></AdminGuard>} />
+            <Route path="/admin/careers"
+              element={<AdminGuard><AdminCareerPage /></AdminGuard>} />
 
             {/* ── Institute portal ─────────────────────────── */}
             <Route path="/institute/login" element={<InstituteLoginPage />} />
@@ -165,6 +180,8 @@ export default function App() {
               element={<InstituteGuard><InstituteProfilePage /></InstituteGuard>} />
             <Route path="/institute/offers"
               element={<InstituteGuard><InstituteOffersPage /></InstituteGuard>} />
+            <Route path="/institute/careers"
+              element={<InstituteGuard><InstituteCareerPage /></InstituteGuard>} />
 
             {/* ── 404 ─────────────────────────────────────── */}
             <Route path="*" element={<PublicLayout><PlaceholderPage title="Page Not Found" description="The page you're looking for doesn't exist." icon="404" /></PublicLayout>} />

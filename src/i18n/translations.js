@@ -17,6 +17,7 @@ export const translations = {
     studentInfo:   { en: 'Student Information',      mr: 'विद्यार्थी माहिती',  hi: 'छात्र जानकारी' },
     verify:        { en: 'Certificate Verification', mr: 'प्रमाणपत्र सत्यापन', hi: 'प्रमाणपत्र सत्यापन' },
     courses:       { en: 'All Courses',              mr: 'सर्व अभ्यासक्रम',    hi: 'सभी कोर्स' },
+    careers:       { en: 'Careers',                  mr: 'करिअर',               hi: 'करियर' },
     gallery:       { en: 'Gallery',                  mr: 'गॅलरी',              hi: 'गैलरी' },
     contact:       { en: 'Contact',                  mr: 'संपर्क',              hi: 'संपर्क' },
     login:         { en: 'Login',                    mr: 'लॉगिन',               hi: 'लॉगिन' },

@@ -261,6 +261,7 @@ export default function Navbar() {
     { to: '/student-information',  labelKey: 'nav.studentInfo' },
     { to: '/verify',               labelKey: 'nav.verify' },
     { to: '/courses',              labelKey: 'nav.courses' },
+    { to: '/careers',              labelKey: 'nav.careers' },
     { to: '/gallery',              labelKey: 'nav.gallery' },
     { to: '/contact',              labelKey: 'nav.contact' },
   ];
