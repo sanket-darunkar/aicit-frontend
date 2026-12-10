@@ -76,8 +76,22 @@ function TabBar({ tab, onChange }) {
 }
 
 // ── Dashboard tab ─────────────────────────────────────────────
-function DashboardTab({ data }) {
-  if (!data) return <LoadingState />;
+function DashboardTab() {
+  const [data,    setData]    = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState('');
+
+  useEffect(() => {
+    setLoading(true);
+    getCareerDashboard()
+      .then(r => setData(r.data?.data || null))
+      .catch(() => setError('Failed to load dashboard stats.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <LoadingState />;
+  if (error)   return <ErrorBanner message={error} />;
+  if (!data)   return <LoadingState />;
   return (
     <div className="space-y-6">
       <div>
@@ -746,7 +760,6 @@ function AnalyticsTab() {
 // ── Main Page ─────────────────────────────────────────────────
 export default function AdminCareerPage() {
   const [tab,        setTab]        = useState('dashboard');
-  const [dashboard,  setDashboard]  = useState(null);
   const [categories, setCategories] = useState([]);
 
   const loadCategories = useCallback(() => {
@@ -754,7 +767,6 @@ export default function AdminCareerPage() {
   }, []);
 
   useEffect(() => {
-    getCareerDashboard().then(r => setDashboard(r.data?.data)).catch(() => {});
     loadCategories();
   }, [loadCategories]);
 
@@ -765,7 +777,7 @@ export default function AdminCareerPage() {
         subtitle="Job listings, student applications, and institute-level career analytics"
       />
       <TabBar tab={tab} onChange={setTab} />
-      {tab === 'dashboard'    && <DashboardTab data={dashboard} />}
+      {tab === 'dashboard'    && <DashboardTab />}
       {tab === 'jobs'         && <JobsTab categories={categories} />}
       {tab === 'applications' && <ApplicationsTab />}
       {tab === 'categories'   && <CategoriesTab categories={categories} reload={loadCategories} />}
