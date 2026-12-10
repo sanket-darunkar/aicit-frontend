@@ -252,8 +252,7 @@ export default function JobApplyPage() {
       setRefNumber(ref);
       setSubmitted(true);
     } catch (err) {
-      const msg = err?.response?.data?.message || 'Failed to submit application. Please try again.';
-      setSubmitError(msg);
+      setSubmitError(err?.message || 'Failed to submit application. Please try again.');
     } finally {
       setSubmitting(false);
     }

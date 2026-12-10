@@ -33,8 +33,12 @@ export default function ApplicationTrackPage() {
     trackApplication(r)
       .then(res => setResult(res.data?.data))
       .catch(err => {
-        if (err?.response?.status === 404) setError('No application found with that reference number. Please check and try again.');
-        else setError('Failed to look up application. Please try again.');
+        const msg = err?.message || '';
+        if (msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('404')) {
+          setError('No application found with that reference number. Please check and try again.');
+        } else {
+          setError(msg || 'Failed to look up application. Please try again.');
+        }
       })
       .finally(() => setLoading(false));
   };

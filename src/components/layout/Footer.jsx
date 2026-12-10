@@ -8,15 +8,17 @@ const QUICK_LINKS = [
   { labelKey: 'nav.about',   to: '/about' },
   { labelKey: 'nav.courses', to: '/courses' },
   { labelKey: 'nav.verify',  to: '/verify' },
+  { labelKey: 'nav.careers', to: '/careers' },
   { labelKey: 'nav.gallery', to: '/gallery' },
   { labelKey: 'nav.contact', to: '/contact' },
 ];
 
 const PORTAL_LINKS = [
-  { label: 'Institute Login',     to: '/institute/login' },
-  { label: 'Register Institute',  to: '/register-institute' },
-  { label: 'Admin Login',         to: '/admin/login' },
-  { label: 'Student Information', to: '/student-information' },
+  { label: 'Institute Login',       to: '/institute/login' },
+  { label: 'Register Institute',    to: '/register-institute' },
+  { label: 'Admin Login',           to: '/admin/login' },
+  { label: 'Student Information',   to: '/student-information' },
+  { label: 'Track Job Application', to: '/careers/track' },
 ];
 
 const LEGAL_LINKS = [
