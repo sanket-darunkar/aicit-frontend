@@ -60,7 +60,7 @@ function InstituteDropdown({ value, onChange, onIndependent, independent }) {
       if (!q.trim()) { setResults([]); return; }
       setLoading(true);
       searchInstitutesForCareers({ search: q, size: 15 })
-        .then(r => setResults(r.data?.data || []))
+        .then(r => setResults(r.data || []))
         .catch(() => setResults([]))
         .finally(() => setLoading(false));
     }, 350);
@@ -192,7 +192,7 @@ export default function JobApplyPage() {
   useEffect(() => {
     getPublicJobDetail(id)
       .then(r => {
-        const j = r.data?.data;
+        const j = r.data;
         setJob(j);
         if (!j?.acceptingApplications) setJobError('This job is no longer accepting applications.');
       })
@@ -248,7 +248,7 @@ export default function JobApplyPage() {
 
     try {
       const res = await submitJobApplication(id, payload, resume);
-      const ref = res.data?.data?.referenceNumber;
+      const ref = res.data?.referenceNumber;
       setRefNumber(ref);
       setSubmitted(true);
     } catch (err) {

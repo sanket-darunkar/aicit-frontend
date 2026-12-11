@@ -144,7 +144,7 @@ export default function InstituteCareerPage() {
   useEffect(() => {
     // Career summary
     instituteCareerSummary()
-      .then(r => setSummary(r.data?.data))
+      .then(r => setSummary(r.data))
       .catch(() => setErrors(e => ({ ...e, summary: true })))
       .finally(() => setLoading(l => ({ ...l, summary: false })));
   }, []);
@@ -153,7 +153,7 @@ export default function InstituteCareerPage() {
     setLoading(l => ({ ...l, jobs: true }));
     instituteListJobs({ page: pg, size: 12 })
       .then(r => {
-        const d = r.data?.data;
+        const d = r.data;
         setJobs(d?.content || []);
         setJobTotal(d?.totalElements || 0);
       })
@@ -165,7 +165,7 @@ export default function InstituteCareerPage() {
     setLoading(l => ({ ...l, apps: true }));
     instituteListApplications({ page: pg, size: 15 })
       .then(r => {
-        const d = r.data?.data;
+        const d = r.data;
         setApps(d?.content || []);
         setAppTotal(d?.totalElements || 0);
       })

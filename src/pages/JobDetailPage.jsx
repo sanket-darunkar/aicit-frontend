@@ -50,7 +50,7 @@ export default function JobDetailPage() {
   useEffect(() => {
     setLoading(true);
     getPublicJobDetail(id)
-      .then(r => setJob(r.data?.data))
+      .then(r => setJob(r.data))
       .catch(() => setError('Job not found or no longer available.'))
       .finally(() => setLoading(false));
   }, [id]);

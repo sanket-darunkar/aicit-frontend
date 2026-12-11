@@ -578,9 +578,9 @@ export default function CareersPage() {
 
   // Load categories and stats once
   useEffect(() => {
-    getJobCategories().then(r => setCategories(r.data?.data || [])).catch(() => {});
-    getCareerStats().then(r => setStats(r.data?.data || null)).catch(() => {});
-    getFeaturedJobs().then(r => setFeatured(r.data?.data || [])).catch(() => {});
+    getJobCategories().then(r => setCategories(r.data || [])).catch(() => {});
+    getCareerStats().then(r => setStats(r.data || null)).catch(() => {});
+    getFeaturedJobs().then(r => setFeatured(r.data || [])).catch(() => {});
   }, []);
 
   const searchTimer = useRef(null);
@@ -590,7 +590,7 @@ export default function CareersPage() {
     setError('');
     searchPublicJobs({ ...f, page: pg, size: 12 })
       .then(r => {
-        const d = r.data?.data;
+        const d = r.data;
         setJobs(d?.content || []);
         setTotalPages(d?.totalPages || 0);
         setTotal(d?.totalElements || 0);

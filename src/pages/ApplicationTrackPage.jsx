@@ -31,7 +31,7 @@ export default function ApplicationTrackPage() {
     setError('');
     setResult(null);
     trackApplication(r)
-      .then(res => setResult(res.data?.data))
+      .then(res => setResult(res.data))
       .catch(err => {
         const msg = err?.message || '';
         if (msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('404')) {
